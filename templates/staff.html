@@ -96,7 +96,7 @@ function drawHeap(h) {
     const [x, y] = pos(i), f = h[i].p / max;
     const col = f > .85 ? 'var(--crit)' : f > .65 ? 'var(--high)' : f > .45 ? 'var(--med)' : 'var(--low)';
     out += `<g><circle cx="${x}" cy="${y}" r="17" fill="var(--surface)" stroke="${col}"/><text x="${x}" y="${y + 4}" fill="${col}">${Math.round(h[i].p)}</text>
-      <text class="lbl" x="${x}" y="${y + 29}">${h[i].id.replace('CC-', '')}</text></g>`;
+      <text class="lbl" x="${x}" y="${y + 29}">${h[i].id.replace('CP-', '')}</text></g>`;
   }
   svg.innerHTML = out || '<text x="230" y="100" fill="var(--muted)">empty heap</text>';
   $('#heapArr').innerHTML = h.map((x, i) => `<span title="index ${i}">${Math.round(x.p)}</span>`).join('') + (h.length ? '<span class="faint" style="background:none">← array form: children of i at 2i+1, 2i+2</span>' : '');

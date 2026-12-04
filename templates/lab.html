@@ -71,7 +71,7 @@
         <span class="right speed">Speed <input type="range" id="hSpeed" min="150" max="1200" value="600" style="width:90px;direction:rtl"></span></div>
       <div class="card-b">
         <div class="row wrap" style="gap:8px;margin-bottom:10px">
-          <select class="input" id="hOffice" style="width:auto">{% for o in C.OFFICES %}<option>{{ o }}</option>{% endfor %}</select>
+          <select class="input" id="hOffice" style="width:auto">{% for o in offices %}<option>{{ o }}</option>{% endfor %}</select>
           <button class="btn sm" id="hLoad"><svg class="ic sm"><use href="#i-download"/></svg> Load live office heap</button>
           <button class="btn sm" id="hRand"><svg class="ic sm"><use href="#i-sparkles"/></svg> Random heap</button>
           <span style="flex:1"></span>
@@ -98,7 +98,7 @@
     <div class="card"><div class="card-b" style="padding:14px">
       <div class="row wrap" style="gap:8px;margin-bottom:12px">
         <select class="input" id="dB" style="width:auto"></select>
-        <select class="input" id="dO" style="width:auto">{% for o in C.OFFICES %}<option>{{ o }}</option>{% endfor %}</select>
+        <select class="input" id="dO" style="width:auto">{% for o in offices %}<option>{{ o }}</option>{% endfor %}</select>
         <button class="btn sm primary" id="dPlay"><svg class="ic sm"><use href="#i-play"/></svg> Play</button>
         <button class="btn sm" id="dStep">Step ›</button>
         <button class="btn sm ghost" id="dReset"><svg class="ic sm"><use href="#i-rotate-ccw"/></svg></button>
@@ -140,7 +140,7 @@
         <div class="buckets" id="hsBuckets"></div>
         <div class="row between muted" style="font-size:11px;margin-top:4px"><span>bucket 0</span><span>each bar = chain length in one bucket</span><span id="hsCap"></span></div>
         <div class="divider"></div>
-        <div class="row" style="gap:8px"><input class="input" id="hsKey" value="CC-1042" style="max-width:200px;font-family:var(--mono)"><button class="btn primary" id="hsGo"><svg class="ic sm"><use href="#i-search"/></svg> get(key)</button></div>
+        <div class="row" style="gap:8px"><input class="input" id="hsKey" value="CP-1042" style="max-width:200px;font-family:var(--mono)"><button class="btn primary" id="hsGo"><svg class="ic sm"><use href="#i-search"/></svg> get(key)</button></div>
         <div id="hsProbe" style="margin-top:14px"></div>
       </div>
     </div>
@@ -191,6 +191,6 @@
 </section>
 {% endblock %}
 {% block scripts %}
-<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
-<script src="{{ url_for('static', filename='js/lab.js') }}"></script>
+<script src="/static/vendor/chart.umd.min.js"></script>
+<script src="/static/js/lab.js"></script>
 {% endblock %}

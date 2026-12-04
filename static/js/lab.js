@@ -95,7 +95,7 @@ async function hOp(op) {
 }
 async function hLoadLive() {
   const d = await api('/api/lab/heap?office=' + encodeURIComponent($('#hOffice').value));
-  H = d.items.slice(0, 31).map(it => ({uid: ++uid, v: it.priority, label: it.id.replace('CC-', '#')}));
+  H = d.items.slice(0, 31).map(it => ({uid: ++uid, v: it.priority, label: it.id.replace('CP-', '#')}));
   $('#hSvg').innerHTML = ''; hRender();
   $('#hLog').innerHTML = `<div>Loaded the real ${esc(d.office)} heap: ${d.size} open tickets, heap property valid = <b>${d.valid}</b>.</div>`;
 }
@@ -280,7 +280,7 @@ $('#bGo').onclick = async () => {
     const x = (a, b) => `<b style="color:var(--ok)">${(b / Math.max(a, 0.001)).toFixed(0)}×</b>`;
     $('#bTab').innerHTML = `<thead><tr><th>n</th><th>Max-heap (ms)</th><th>Unsorted list (ms)</th><th>Speed-up</th><th>HashMap (ms)</th><th>Linear search (ms)</th><th>Speed-up</th><th>Trie (ms)</th><th>Scan (ms)</th><th>Speed-up</th></tr></thead><tbody>` +
       d.rows.map(r => `<tr><td><b>${r.n.toLocaleString()}</b></td><td>${r.heap}</td><td>${r.list}</td><td>${x(r.heap, r.list)}</td><td>${r.hash}</td><td>${r.linear}</td><td>${x(r.hash, r.linear)}</td><td>${r.trie}</td><td>${r.scan}</td><td>${x(r.trie, r.scan)}</td></tr>`).join('') + '</tbody>' +
-      `<tr><td colspan="10" class="muted" style="text-align:left;font-size:12px">Priority queue: n tickets waiting, then 500 rounds of one new report + serve the most urgent. HashMap: 2,000 ticket-ID lookups. Trie: 300 prefix queries over n place names. All structures are our own Python code.</td></tr>`;
+      `<tr><td colspan="10" class="muted" style="text-align:left;font-size:12px">Priority queue: n tickets waiting, then 500 rounds of one new report + serve the most urgent. HashMap: 2,000 ticket-ID lookups. Trie: 300 prefix queries over n place names. All structures are our own C++ code.</td></tr>`;
     bCharts.forEach(c => c.destroy()); bCharts = [];
     const pairs = [['Priority queue', 'heap', 'list', 'Max-heap', 'Unsorted list'], ['Lookup by ID', 'hash', 'linear', 'HashMap', 'Linear search'], ['Autocomplete', 'trie', 'scan', 'Trie', 'Linear scan']];
     $('#bCharts').innerHTML = pairs.map((p, i) => `<div class="card" style="box-shadow:none"><div class="card-h"><h3>${p[0]}</h3><span class="sub">ms, log scale</span></div><div class="card-b" style="height:230px"><canvas id="bc${i}"></canvas></div></div>`).join('');

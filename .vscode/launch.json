@@ -1,21 +1,10 @@
 {
   "version": "0.2.0",
   "configurations": [
-    {
-      "name": "CCMS: run web app",
-      "type": "debugpy",
-      "request": "launch",
-      "program": "${workspaceFolder}/app.py",
-      "console": "integratedTerminal",
-      "env": {"PORT": "5000"}
-    },
-    {
-      "name": "CCMS: reset demo data and run",
-      "type": "debugpy",
-      "request": "launch",
-      "program": "${workspaceFolder}/app.py",
-      "args": ["--reset"],
-      "console": "integratedTerminal"
-    }
+    { "name": "CampusPulse: debug (MSVC)", "type": "cppvsdbg", "request": "launch", "preLaunchTask": "CampusPulse: build",
+      "program": "${workspaceFolder}/build/Debug/CampusPulse.exe", "cwd": "${workspaceFolder}", "console": "integratedTerminal" },
+    { "name": "CampusPulse: debug (GCC / MinGW)", "type": "cppdbg", "request": "launch", "preLaunchTask": "CampusPulse: build",
+      "program": "${workspaceFolder}/build/CampusPulse", "windows": { "program": "${workspaceFolder}/build/CampusPulse.exe" },
+      "cwd": "${workspaceFolder}", "MIMode": "gdb", "externalConsole": false }
   ]
 }

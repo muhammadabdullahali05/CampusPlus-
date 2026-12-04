@@ -30,7 +30,7 @@
   <span class="tag" id="simNow">+0 h</span>
   <button class="btn sm" data-warp="1">+1 hour</button><button class="btn sm" data-warp="6">+6 hours</button><button class="btn sm" data-warp="24">+1 day</button>
   <button class="btn sm ghost" id="warpReset"><svg class="ic sm"><use href="#i-rotate-ccw"/></svg> Real time</button>
-  <a class="btn sm primary" href="{{ url_for('export_csv') }}"><svg class="ic sm"><use href="#i-download"/></svg> Monthly report (CSV)</a>
+  <a class="btn sm primary" href="/monitor/export.csv"><svg class="ic sm"><use href="#i-download"/></svg> Monthly report (CSV)</a>
 </div>
 <div class="grid g6" id="kpis"></div>
 
@@ -76,7 +76,7 @@
   :root{--s1:#257de0;--s3:#00b894}
   :root[data-theme="dark"]{--s1:#338ced;--s3:#00a888}
 </style>
-<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+<script src="/static/vendor/chart.umd.min.js"></script>
 <script>
 let charts = {};
 function chartDefaults() {
@@ -166,7 +166,7 @@ $$('[data-warp]').forEach(b => b.onclick = async () => {
 });
 $('#warpReset').onclick = async () => { await api('/api/time-reset', {}); toast('Back to real time', 'Simulation offset cleared.', 'info'); load(); pollNotifications(); };
 chartDefaults();
-document.addEventListener('ccms:theme', () => { Object.values(charts).forEach(c => c.destroy()); charts = {}; chartDefaults(); load(); });
+document.addEventListener('cp:theme', () => { Object.values(charts).forEach(c => c.destroy()); charts = {}; chartDefaults(); load(); });
 load();
 setInterval(load, 5000);
 </script>

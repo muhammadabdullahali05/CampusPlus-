@@ -1,4 +1,4 @@
-/* CCMS shared front-end helpers */
+/* CampusPulse shared front-end helpers */
 const CSRF = document.querySelector('meta[name=csrf]').content;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -94,7 +94,7 @@ async function pollNotifications() {
     if (notifInit) d.new.slice().reverse().forEach(n => toast(n.level === 'danger' ? 'Alert' : 'Update', n.message, n.level));
     lastNotif = Math.max(lastNotif, d.latest);
     notifInit = true;
-    document.dispatchEvent(new CustomEvent('ccms:poll', {detail: d}));
+    document.dispatchEvent(new CustomEvent('cp:poll', {detail: d}));
   } catch (e) { /* offline or logged out */ }
 }
 $('#bellBtn').onclick = e => { e.stopPropagation(); $('#bellDrop').classList.toggle('hidden'); };
@@ -106,9 +106,9 @@ setInterval(pollNotifications, 4000);
 /* ---------- theme ---------- */
 function setTheme(t) {
   document.documentElement.dataset.theme = t;
-  try { localStorage.setItem('ccms-theme', t); } catch (e) {}
+  try { localStorage.setItem('cp-theme', t); } catch (e) {}
   $('#themeBtn').innerHTML = icon(t === 'dark' ? 'sun' : 'moon');
-  document.dispatchEvent(new Event('ccms:theme'));
+  document.dispatchEvent(new Event('cp:theme'));
 }
 $('#themeBtn').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
 if (document.documentElement.dataset.theme === 'dark') $('#themeBtn').innerHTML = icon('sun');
@@ -140,7 +140,7 @@ function cornerXY(m, id) {
   return f ? [x + f[0] / 2, y - f[1] / 2] : [x, y - 10];
 }
 
-/* ---------- real NUTECH base map (OpenStreetMap geometry, see ccms/campus.py) ---------- */
+/* ---------- real NUTECH base map (OpenStreetMap geometry, see src/campus_data.cpp) ---------- */
 const NS_SVG = 'http://www.w3.org/2000/svg';
 const ptsAttr = pts => pts.map(p => p.join(',')).join(' ');
 function seeded(n) { let s = n; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
@@ -271,7 +271,7 @@ function drawCampus(svg, m, opt = {}) {
     if (!places) { try { places = (await meta()).buildings; } catch (e) { places = []; } }
     box = document.createElement('div');
     box.className = 'cmdk-bg';
-    box.innerHTML = `<div class="cmdk"><div class="cmdk-in">${icon('search')}<input placeholder="Jump to a page, place or ticket (e.g. library, CC-1042)…" autocomplete="off"><span class="kbd">Esc</span></div><div class="cmdk-list"></div>
+    box.innerHTML = `<div class="cmdk"><div class="cmdk-in">${icon('search')}<input placeholder="Jump to a page, place or ticket (e.g. library, CP-1042)…" autocomplete="off"><span class="kbd">Esc</span></div><div class="cmdk-list"></div>
       <div class="cmdk-foot"><span><span class="kbd">↑</span><span class="kbd">↓</span> move</span><span><span class="kbd">Enter</span> open</span></div></div>`;
     document.body.appendChild(box);
     const inp = box.querySelector('input');
@@ -291,7 +291,7 @@ function drawCampus(svg, m, opt = {}) {
     const pl = places.map(b => ({ic: 'map-pin', label: b.name, sub: 'Show on Campus Guide', href: '/guide?place=' + b.id}));
     const dir = places.map(b => ({ic: 'navigation', label: 'Directions to ' + b.name, sub: 'From the Main Gate', href: '/guide?from=main_gate&to=' + b.id}));
     const m = q.match(/^cc-?(\d{3,5})$/);
-    const tk = m ? [{ic: 'list-checks', label: 'Open ticket CC-' + m[1], sub: 'Ticket', href: '/tickets/CC-' + m[1]}] : [];
+    const tk = m ? [{ic: 'list-checks', label: 'Open ticket CP-' + m[1], sub: 'Ticket', href: '/tickets/CP-' + m[1]}] : [];
     const all = [...tk, ...pages, ...pl, ...(q ? dir : [])];
     items = (q ? all.filter(x => x.label.toLowerCase().includes(q)) : all).slice(0, 9);
     if (q && !m) items.push({ic: 'search', label: `Search tickets for “${q}”`, sub: 'Full-text search', href: '/tickets?q=' + encodeURIComponent(q)});

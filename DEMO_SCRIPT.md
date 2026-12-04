@@ -1,6 +1,6 @@
-# CCMS live demo script (about 9 minutes)
+# CampusPulse live demo script (about 9 minutes)
 
-**Before you start:** run `python app.py --reset` so the data is fresh, open http://127.0.0.1:5000 in a full-screen browser, and keep a second browser window (or a private window) ready so two roles can be logged in at once.
+**Before you start:** run `bin\CampusPulse.exe --reset` (or `./build/CampusPulse --reset`) so the data is fresh, then start it with `run.bat`, open http://127.0.0.1:5000 in a full-screen browser, and keep a second browser window (or a private window) ready so two roles can be logged in at once.
 
 **Speakers:** MA = Muhammad Abdullah Ali (data structures and back end), AF = Abdullah Faheem Qasim (database, pages and dashboard). Swap as you prefer.
 
@@ -8,7 +8,7 @@
 
 ### 1. The problem (30 s) · AF · login page
 
-> “Students see broken lights, leaks and Wi-Fi failures every day, but there is no single place to report them and no way to know whether anyone is fixing them. CCMS gives every problem an owner, a priority and a deadline.”
+> “Students see broken lights, leaks and Wi-Fi failures every day, but there is no single place to report them and no way to know whether anyone is fixing them. CampusPulse gives every problem an owner, a priority and a deadline.”
 
 Point at the chips on the left: every feature runs on a data structure we wrote ourselves.
 
@@ -56,13 +56,13 @@ Open **Live Campus Map**. Pulsing red pins are critical or overdue. Choose a bui
 
 1. **Priority Max-Heap**: click **Load live office heap**, type `70`, click **push** and narrate the compares and swaps; then **popMax**.
 2. **Dijkstra Routing**: Hostel B + Maintenance, press **Play**. Watch the distance table fill in.
-3. **Hash Map**: `get(CC-1042)` shows hash → bucket → chain.
+3. **Hash Map**: `get(CP-1042)` shows hash → bucket → chain.
 4. **Benchmarks**: click **Run benchmark**. *“At 20,000 tickets our heap and hash map are many times faster than plain lists, which confirms the complexity analysis in our proposal.”*
 
 ### 9. Close (15 s)
 
-> “CCMS is a working system: Python and Flask, SQLite, nine data structures written from scratch, a real map of our campus, 19 automated tests. Thank you.”
+> “CampusPulse is a working system: a C++17 back end with the Crow web server and SQLite, nine data structures written from scratch, a real map of our campus, 18 automated GoogleTest tests. Thank you.”
 
 ---
 
-**If something goes wrong:** stop the server and run `python app.py --reset`. If port 5000 is busy, run `set PORT=5050` (Windows) or `PORT=5050 python app.py` and open that port instead.
+**If something goes wrong:** close the server window and run `bin\CampusPulse.exe --reset`. If port 5000 is busy, run `set PORT=5050` and then `run.bat` (Windows), or `PORT=5050 ./build/CampusPulse`, and open that port instead.

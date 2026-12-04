@@ -1,17 +1,17 @@
 {% extends "base.html" %}
 {% block title %}Tickets{% endblock %}
-{% block crumb %}{{ 'Transparency board' if me.role=='student' else 'Search & filter' }}{% endblock %}
-{% block heading %}{{ 'Campus Issues' if me.role=='student' else 'All Tickets' }}{% endblock %}
+{% block crumb %}{% if me.role == "student" %}Transparency board{% else %}Search &amp; filter{% endif %}{% endblock %}
+{% block heading %}{% if me.role == "student" %}Campus Issues{% else %}All Tickets{% endif %}{% endblock %}
 {% block content %}
 <div class="card">
   <div class="card-b">
     <div class="row wrap" style="gap:10px">
       <div style="position:relative;flex:2;min-width:220px"><svg class="ic" style="position:absolute;left:11px;top:11px;color:var(--faint);width:16px;height:16px"><use href="#i-search"/></svg>
-        <input class="input" id="q" placeholder="Keyword or ticket ID: wifi, leak, hostel, CC-1042…" style="padding-left:34px"></div>
-      <select class="input" id="status" style="flex:1;min-width:130px"><option value="">Any status</option><option value="open" {{ 'selected' if me.role!='monitor' }}>All open</option><option value="overdue">Overdue</option>
-        {% for s in ['Open','Assigned','In Progress','Resolved','Closed','Reopened'] %}<option>{{ s }}</option>{% endfor %}</select>
-      <select class="input" id="category" style="flex:1;min-width:140px"><option value="">Any category</option>{% for k,v in C.CATEGORIES.items() %}<option value="{{ k }}">{{ v[0] }}</option>{% endfor %}</select>
-      <select class="input" id="office" style="flex:1;min-width:140px"><option value="">Any office</option>{% for o in C.OFFICES %}<option {{ 'selected' if me.office==o }}>{{ o }}</option>{% endfor %}</select>
+        <input class="input" id="q" placeholder="Keyword or ticket ID: wifi, leak, hostel, CP-1042…" style="padding-left:34px"></div>
+      <select class="input" id="status" style="flex:1;min-width:130px"><option value="">Any status</option><option value="open" {% if me.role != "monitor" %}selected{% endif %}>All open</option><option value="overdue">Overdue</option>
+        {% for s in ["Open","Assigned","In Progress","Resolved","Closed","Reopened"] %}<option>{{ s }}</option>{% endfor %}</select>
+      <select class="input" id="category" style="flex:1;min-width:140px"><option value="">Any category</option>{% for c in categories %}<option value="{{ c.key }}">{{ c.label }}</option>{% endfor %}</select>
+      <select class="input" id="office" style="flex:1;min-width:140px"><option value="">Any office</option>{% for o in offices %}<option {% if me.office == o %}selected{% endif %}>{{ o }}</option>{% endfor %}</select>
       <input class="input" type="date" id="from" style="flex:1;min-width:140px" title="From date">
       <input class="input" type="date" id="to" style="flex:1;min-width:140px" title="To date">
     </div>

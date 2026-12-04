@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Campus Map{% endblock %}
-{% block crumb %}Weighted campus graph · {{ C.BUILDINGS|length }} buildings · {{ C.TEAM_BASES|length }} team bases{% endblock %}
+{% block crumb %}Weighted campus graph · {{ n_buildings }} buildings · {{ n_teams }} team bases{% endblock %}
 {% block heading %}Live Campus Map{% endblock %}
 {% block head %}
 <style>
@@ -19,7 +19,7 @@
       <div class="legend">
         <span><i style="background:#E5484D;border-radius:50%"></i>critical / overdue</span><span><i style="background:#F2711C;border-radius:50%"></i>open issues</span>
         <span><i style="background:transparent;border:1.5px dashed #E5484D"></i>critical building</span>
-        {% for o in C.OFFICES %}<span><i class="oc" data-o="{{ o }}" style="transform:rotate(45deg)"></i>{{ o }}</span>{% endfor %}
+        {% for o in offices %}<span><i class="oc" data-o="{{ o }}" style="transform:rotate(45deg)"></i>{{ o }}</span>{% endfor %}
       </div>
     </div>
     <svg class="campus" id="map"></svg>
@@ -29,7 +29,7 @@
       <div class="card-h"><h3>Find the nearest team</h3><span class="right dsa-chip">Dijkstra</span></div>
       <div class="card-b stack" style="gap:10px">
         <select class="input" id="rB"></select>
-        <select class="input" id="rO">{% for o in C.OFFICES %}<option>{{ o }}</option>{% endfor %}</select>
+        <select class="input" id="rO">{% for o in offices %}<option>{{ o }}</option>{% endfor %}</select>
         <button class="btn primary" id="rGo"><svg class="ic sm"><use href="#i-route"/></svg> Animate shortest path</button>
         <div id="rOut" style="font-size:12.5px"></div>
       </div>

@@ -1,7 +1,12 @@
 {
   "version": "2.0.0",
   "tasks": [
-    {"label": "CCMS: run tests", "type": "shell", "command": "python -m pytest -q", "group": "test", "problemMatcher": []},
-    {"label": "CCMS: start server", "type": "shell", "command": "python app.py", "isBackground": true, "problemMatcher": []}
+    { "label": "CampusPulse: build", "type": "shell", "group": { "kind": "build", "isDefault": true },
+      "command": "cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug && cmake --build build --config Debug -j 4", "problemMatcher": ["$gcc"] },
+    { "label": "CampusPulse: run tests", "type": "shell", "group": "test", "dependsOn": "CampusPulse: build",
+      "command": "ctest --test-dir build -C Debug --output-on-failure" },
+    { "label": "CampusPulse: run ready-made exe (Windows)", "type": "shell", "command": "bin\\CampusPulse.exe" },
+    { "label": "CampusPulse: reset demo data", "type": "shell", "command": "${workspaceFolder}/build/CampusPulse --reset",
+      "windows": { "command": "bin\\CampusPulse.exe --reset" } }
   ]
 }

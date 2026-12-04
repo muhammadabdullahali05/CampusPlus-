@@ -3,7 +3,6 @@
 {% block crumb %}Student portal{% endblock %}
 {% block heading %}My Tickets{% endblock %}
 {% block content %}
-{% set first = me.name.split()[0] if me.name.split()[0] != 'Muhammad' else me.name.split()[1] %}
 <div class="hero fade-in">
   <svg class="deco" width="360" height="220" viewBox="0 0 360 220"><g fill="none" stroke="#fff" stroke-width="2"><circle cx="60" cy="60" r="8"/><circle cx="180" cy="40" r="8"/><circle cx="300" cy="90" r="8"/><circle cx="120" cy="160" r="8"/><circle cx="250" cy="180" r="8"/><path d="M68 60L172 42M188 42L292 88M66 66L116 152M128 160L242 178M296 98L256 172M178 48L126 152"/></g></svg>
   <div class="row between wrap" style="position:relative;gap:20px">
@@ -11,30 +10,27 @@
       <h2>Assalam-o-Alaikum, {{ first }} 👋</h2>
       <p>Spotted something broken on campus? Report it in under a minute. We'll route it to the nearest team and keep you updated until it's fixed.</p>
     </div>
-    <a class="btn lg" href="{{ url_for('report_page') }}"><svg class="ic"><use href="#i-plus"/></svg> Report an issue</a>
+    <a class="btn lg" href="/report"><svg class="ic"><use href="#i-plus"/></svg> Report an issue</a>
   </div>
 </div>
 
-{% set open_n = mine|selectattr('is_open')|list|length %}
-{% set wait = mine|selectattr('status','equalto','Resolved')|list %}
-{% set closed_n = mine|selectattr('status','equalto','Closed')|list|length %}
 <div class="grid g4" style="margin-top:18px">
-  <div class="card kpi"><div class="k-l">My reports</div><div class="k-v">{{ mine|length }}</div><div class="k-s">including “me too” reports</div><div class="k-i tone-brand"><svg class="ic"><use href="#i-list-checks"/></svg></div></div>
+  <div class="card kpi"><div class="k-l">My reports</div><div class="k-v">{{ mine_count }}</div><div class="k-s">including “me too” reports</div><div class="k-i tone-brand"><svg class="ic"><use href="#i-list-checks"/></svg></div></div>
   <div class="card kpi"><div class="k-l">In progress</div><div class="k-v">{{ open_n }}</div><div class="k-s">being handled right now</div><div class="k-i tone-med"><svg class="ic"><use href="#i-wrench"/></svg></div></div>
-  <div class="card kpi"><div class="k-l">Awaiting your OK</div><div class="k-v">{{ wait|length }}</div><div class="k-s">confirm the fix or reopen</div><div class="k-i tone-violet"><svg class="ic"><use href="#i-thumbs-up"/></svg></div></div>
+  <div class="card kpi"><div class="k-l">Awaiting your OK</div><div class="k-v">{{ length(wait) }}</div><div class="k-s">confirm the fix or reopen</div><div class="k-i tone-violet"><svg class="ic"><use href="#i-thumbs-up"/></svg></div></div>
   <div class="card kpi"><div class="k-l">Fixed &amp; closed</div><div class="k-v">{{ closed_n }}</div><div class="k-s">thanks for helping the campus</div><div class="k-i tone-ok"><svg class="ic"><use href="#i-circle-check"/></svg></div></div>
 </div>
 
 <div class="grid" style="grid-template-columns:1.6fr 1fr;margin-top:18px;align-items:start">
   <div class="stack">
-    {% if wait %}
+    {% if length(wait) > 0 %}
     <div class="card" style="border-color:color-mix(in srgb,var(--ok) 40%,var(--border))">
       <div class="card-h"><h3>Was it really fixed?</h3><span class="sub">The office marked these resolved</span></div>
       <div class="card-b stack" style="gap:10px">
         {% for t in wait %}
         <div class="row between wrap note" style="border-style:solid">
-          <div><span class="tid">{{ t.id }}</span> <b>{{ t.category_label }}</b> · {{ t.location }}<div class="muted" style="font-size:12px">Resolved {{ t.resolved_at|ago }} by {{ t.office }}</div></div>
-          <div class="row"><a class="btn sm" href="{{ url_for('ticket_page', tid=t.id) }}">Reopen</a><a class="btn sm primary" href="{{ url_for('ticket_page', tid=t.id) }}#confirm"><svg class="ic sm"><use href="#i-thumbs-up"/></svg> Confirm &amp; rate</a></div>
+          <div><span class="tid">{{ t.id }}</span> <b>{{ t.category_label }}</b> · {{ t.location }}<div class="muted" style="font-size:12px">Resolved {{ t.resolved_ago }} by {{ t.office }}</div></div>
+          <div class="row"><a class="btn sm" href="/tickets/{{ t.id }}">Reopen</a><a class="btn sm primary" href="/tickets/{{ t.id }}#confirm"><svg class="ic sm"><use href="#i-thumbs-up"/></svg> Confirm &amp; rate</a></div>
         </div>
         {% endfor %}
       </div>
@@ -51,7 +47,7 @@
       <div class="card-b" style="padding:6px 0 4px" id="trending"></div>
     </div>
     <div class="card">
-      <div class="card-h"><h3>How CCMS handles your report</h3></div>
+      <div class="card-h"><h3>How CampusPulse handles your report</h3></div>
       <div class="card-b" style="font-size:12.5px;color:var(--text-2)">
         <div class="tl" style="padding-left:24px">
           <div class="e k-routed"><b>Duplicate check</b><div class="m">Same place + problem? Your voice is added (“me too”) and priority goes up. <span class="dsa-chip">HashMap O(1)</span></div></div>
@@ -67,7 +63,7 @@
 {% endblock %}
 {% block scripts %}
 <script>
-const MINE = {{ mine|tojson }};
+const MINE = {{ mine_json }};
 $('#mine').innerHTML = MINE.length ? MINE.map(t => ticketRow(t)).join('') : `<div class="empty">${icon('inbox')}<div>No reports yet. Your first one takes under a minute.</div></div>`;
 async function trending() {
   const d = await api('/api/tickets?status=open&sort=reports');

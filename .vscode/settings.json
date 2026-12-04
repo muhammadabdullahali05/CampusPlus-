@@ -1,6 +1,10 @@
 {
-  "python.testing.pytestEnabled": true,
-  "python.testing.pytestArgs": ["-q"],
-  "files.exclude": {"**/__pycache__": true, ".pytest_cache": true},
-  "editor.rulers": [120]
+  "cmake.configureOnOpen": true,
+  "cmake.buildDirectory": "${workspaceFolder}/build",
+  "cmake.debugConfig": { "cwd": "${workspaceFolder}" },
+  "C_Cpp.default.cppStandard": "c++17",
+  "C_Cpp.default.includePath": ["${workspaceFolder}/src", "${workspaceFolder}/third_party"],
+  "C_Cpp.default.defines": ["ASIO_STANDALONE", "CROW_DISABLE_STATIC_DIR"],
+  "files.exclude": { "build": true, "instance": true },
+  "files.associations": { "*.html": "html" }
 }

@@ -1,18 +1,19 @@
-# Runtime data (SQLite database is recreated with demo data on first run)
+# Runtime data (the SQLite database is recreated with demo data on first run)
 instance/
 *.db
+*.db-wal
+*.db-shm
 *.sqlite3
 
-# Python
-__pycache__/
-*.py[cod]
-.pytest_cache/
-.venv/
-venv/
-env/
-*.egg-info/
+# Build output
 build/
-dist/
+build-*/
+out/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+*.o
+*.obj
 
 # Secrets and local settings
 .env
@@ -21,6 +22,7 @@ dist/
 *.key
 
 # Editors and OS
+.vs/
 .idea/
 .DS_Store
 Thumbs.db

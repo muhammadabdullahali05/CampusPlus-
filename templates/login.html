@@ -2,10 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sign in · NUTECH CCMS</title>
-<link rel="icon" href="{{ url_for('static', filename='img/nutech_logo.png') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
-<script>try{var t=localStorage.getItem('ccms-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<title>Sign in · NUTECH CampusPulse</title>
+<link rel="icon" href="/static/img/nutech_logo.png">
+<link rel="stylesheet" href="/static/css/app.css">
+<script>try{var t=localStorage.getItem('cp-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
   .auth{display:grid;grid-template-columns:1.15fr 1fr;min-height:100vh}
   .auth-l{position:relative;overflow:hidden;color:#fff;padding:44px 52px;display:flex;flex-direction:column;
@@ -40,10 +40,10 @@
 <div class="auth">
   <section class="auth-l">
     <canvas id="net"></canvas>
-    <div class="logo" style="position:relative"><img src="{{ url_for('static', filename='img/nutech_logo.png') }}" alt="NUTECH">
-      <div><b>National University of Technology</b><small>Campus Complaint Management System</small></div></div>
+    <div class="logo" style="position:relative"><img src="/static/img/nutech_logo.png" alt="NUTECH">
+      <div><b>National University of Technology</b><small>CampusPulse · report it, route it, resolve it</small></div></div>
     <h1 style="position:relative">Every campus problem <em>owned, prioritised</em> and fixed on time.</h1>
-    <p style="position:relative">Report a broken light in under a minute. CCMS routes it to the nearest repair team, ranks it by urgency and escalates it to senior faculty if the deadline is missed.</p>
+    <p style="position:relative">Report a broken light in under a minute. CampusPulse routes it to the nearest repair team, ranks it by urgency and escalates it to senior faculty if the deadline is missed.</p>
     <div class="chips" style="position:relative">
       <span>HashMap</span><span>Max-Heap</span><span>Min-Heap</span><span>Dijkstra</span><span>Trie</span><span>Queue</span><span>Stack</span><span>Linked List</span><span>Merge Sort</span><span>Binary Search</span>
     </div>
@@ -53,7 +53,7 @@
     <div class="box">
       <h2>Welcome back</h2>
       <div class="sub">Sign in with your university account.</div>
-      {% with msgs = get_flashed_messages() %}{% for m in msgs %}<div class="flash">{{ m }}</div>{% endfor %}{% endwith %}
+      {% if length(flash) > 0 %}<div class="flash">{{ flash }}</div>{% endif %}
       <form method="post" id="f">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <div class="field"><label class="lbl">Username</label><input class="input" name="username" id="u" autocomplete="username" required autofocus></div>

@@ -18,32 +18,30 @@
 </style>
 {% endblock %}
 {% block content %}
-{% set order = ['Open','Assigned','In Progress','Resolved','Closed'] %}
-{% set cur = 0 if t.status=='Reopened' else order.index(t.status) %}
 <div class="tk">
   <div class="stack">
     <div class="card"><div class="card-b" style="padding:20px">
       <div class="row wrap" style="gap:8px;margin-bottom:12px">
         <span class="badge sev-{{ t.severity }}"><span class="d"></span>{{ t.severity_label }}</span>
-        <span class="badge st-{{ t.status|replace(' ','') }}">{{ t.status }}</span>
-        {% if t.level > 1 %}<span class="badge {{ 'lvl' if t.level==3 else 'lvl-2' }}"><svg class="ic sm"><use href="#i-flame"/></svg> Escalated · {{ t.level_label }}</span>{% endif %}
+        <span class="badge st-{{ t.status_class }}">{{ t.status }}</span>
+        {% if t.level > 1 %}<span class="badge {% if t.level == 3 %}lvl{% else %}lvl-2{% endif %}"><svg class="ic sm"><use href="#i-flame"/></svg> Escalated · {{ t.level_label }}</span>{% endif %}
         {% if t.overdue %}<span class="badge sev-4 pulse">Overdue</span>{% endif %}
         {% if t.anonymous %}<span class="tag"><svg class="ic sm"><use href="#i-eye-off"/></svg> Anonymous</span>{% endif %}
-        <span class="tag"><svg class="ic sm"><use href="#i-users"/></svg> {{ t.reports }} student{{ 's' if t.reports>1 }}</span>
+        <span class="tag"><svg class="ic sm"><use href="#i-users"/></svg> {{ t.reports }} student{% if t.reports > 1 %}s{% endif %}</span>
       </div>
       <p style="font-size:15.5px;margin:0 0 16px;color:var(--text)">{{ t.description }}</p>
       <div class="facts">
         <div><small>Location</small><b>{{ t.location }}</b></div>
         <div><small>Office</small><b>{{ t.office }}</b></div>
-        <div><small>Reported</small><b>{{ t.created_at|ago }}</b></div>
+        <div><small>Reported</small><b>{{ t.created_ago }}</b></div>
         <div><small>Reported by</small><b>{{ t.reporter }}</b></div>
       </div>
       <div class="steps" style="margin-top:22px">
-        {% for s in order %}
-          <div class="s {{ 'done' if loop.index0 < cur or (loop.index0 == cur and t.status == 'Closed') }} {{ 'cur' if loop.index0 == cur and t.status != 'Closed' }}"><i>{% if loop.index0 < cur or t.status=='Closed' %}✓{% else %}{{ loop.index }}{% endif %}</i>{{ s }}</div>
+        {% for s in steps %}
+          <div class="s {% if s.done %}done{% endif %} {% if s.cur %}cur{% endif %}"><i>{% if s.check %}✓{% else %}{{ loop.index1 }}{% endif %}</i>{{ s.label }}</div>
         {% endfor %}
       </div>
-      {% if t.status=='Reopened' %}<div class="note" style="margin-top:12px;border-color:var(--crit)">The student reopened this ticket because the problem was not fixed. It is back in the work queue.</div>{% endif %}
+      {% if t.status == "Reopened" %}<div class="note" style="margin-top:12px;border-color:var(--crit)">The student reopened this ticket because the problem was not fixed. It is back in the work queue.</div>{% endif %}
     </div></div>
 
     <div class="card">
@@ -52,7 +50,7 @@
         {% for e in t.timeline %}
         <div class="e k-{{ e.kind }}">
           <b>{{ e.note }}</b>
-          <div class="m">{{ e.actor_name }} · {{ e.created_at|dt }} <span class="ptr">node#{{ loop.index0 }}{% if not loop.last %} → next{% else %} → null (tail){% endif %}</span></div>
+          <div class="m">{{ e.actor_name }} · {{ e.when }} <span class="ptr">node#{{ e.idx }}{% if not e.last %} → next{% else %} → null (tail){% endif %}</span></div>
         </div>
         {% endfor %}
       </div></div>
@@ -62,14 +60,13 @@
   <div class="stack">
     {% if t.is_open %}
     <div class="card"><div class="card-b" style="text-align:center">
-      {% set total = (t.due_at - t.created_at) %}
       <div class="ring" id="ring" data-created="{{ t.created_at }}" data-end="{{ t.due_at }}">
         <svg width="132" height="132"><circle cx="66" cy="66" r="56" fill="none" stroke="var(--surface-3)" stroke-width="11"/>
         <circle id="arc" cx="66" cy="66" r="56" fill="none" stroke="var(--brand-2)" stroke-width="11" stroke-linecap="round" stroke-dasharray="351.9" stroke-dashoffset="0"/></svg>
         <div class="c"><div><b class="countdown" data-due="{{ t.due_at }}"></b><small>SLA deadline</small></div></div>
       </div>
       <div class="row" style="justify-content:center;gap:18px;margin-top:10px;font-size:12.5px">
-        <span>Priority <b style="font-size:16px">{{ t.priority }}</b></span><span class="muted">·</span><span>Due {{ t.due_at|dt }}</span>
+        <span>Priority <b style="font-size:16px">{{ t.priority }}</b></span><span class="muted">·</span><span>Due {{ t.due_dt }}</span>
       </div>
     </div></div>
     {% endif %}
@@ -78,48 +75,48 @@
       <div class="card-h"><h3>Assigned team</h3><span class="right dsa-chip">Dijkstra</span></div>
       <div class="card-b">
         <svg class="campus" id="mini"></svg>
-        <div style="margin-top:10px;font-size:13px"><b>{{ t.team_name }}</b> · {{ t.team_distance }} m walk<div class="muted" style="font-size:12px">{{ t.route_names|join(' → ') }}</div>
+        <div style="margin-top:10px;font-size:13px"><b>{{ t.team_name }}</b> · {{ t.team_distance }} m walk<div class="muted" style="font-size:12px">{{ t.route_text }}</div>
         {% if t.assigned_name %}<div style="margin-top:4px">Handled by <b>{{ t.assigned_name }}</b></div>{% endif %}</div>
-        <a class="btn sm" style="margin-top:12px" href="{{ url_for('guide_page') }}?place={{ t.building }}"><svg class="ic sm"><use href="#i-navigation"/></svg> Find it on the Campus Guide</a>
+        <a class="btn sm" style="margin-top:12px" href="/guide?place={{ t.building }}"><svg class="ic sm"><use href="#i-navigation"/></svg> Find it on the Campus Guide</a>
       </div>
     </div>
 
     <div class="card actions" id="confirm">
       <div class="card-h"><h3>Actions</h3></div>
       <div class="card-b stack" style="gap:10px">
-      {% if me.role == 'student' %}
-        {% if t.status == 'Resolved' and t.is_reporter %}
+      {% if me.role == "student" %}
+        {% if t.status == "Resolved" and t.is_reporter %}
           <div style="font-weight:600">Was the problem fixed?</div>
-          <div class="stars" id="stars">{% for i in range(1,6) %}<button data-v="{{ i }}" class="{{ 'on' if i<=4 }}"><svg viewBox="0 0 24 24"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg></button>{% endfor %}</div>
+          <div class="stars" id="stars">{% for i in range(5) %}<button data-v="{{ i + 1 }}" class="{% if i < 4 %}on{% endif %}"><svg viewBox="0 0 24 24"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg></button>{% endfor %}</div>
           <input class="input" id="fb" placeholder="Optional feedback for the team">
           <button class="btn primary" id="btnConfirm"><svg class="ic sm"><use href="#i-thumbs-up"/></svg> Yes, confirm fix</button>
           <input class="input" id="why" placeholder="If not fixed, tell us why">
           <button class="btn" id="btnReopen"><svg class="ic sm"><use href="#i-rotate-ccw"/></svg> No, reopen ticket</button>
-        {% elif t.is_open and not t.is_reporter %}
+        {% else if t.is_open and not t.is_reporter %}
           <button class="btn primary" id="btnMeToo"><svg class="ic sm"><use href="#i-thumbs-up"/></svg> I have this problem too</button>
           <div class="muted" style="font-size:12px">Adds your voice and raises the ticket's priority (heap update-key, O(log n)).</div>
-        {% elif t.status == 'Closed' %}
+        {% else if t.status == "Closed" %}
           <div>Closed · rated <b>{{ t.rating }}/5</b>{% if t.feedback %} · “{{ t.feedback }}”{% endif %}</div>
         {% else %}
           <div class="muted">You'll be notified at every step. Nothing to do right now.</div>
         {% endif %}
-      {% elif me.role == 'staff' %}
-        {% if t.office == me.office and t.status in ['Open','Reopened','Assigned','In Progress'] %}
+      {% else if me.role == "staff" %}
+        {% if t.staff_can_act %}
           <input class="input" id="note" placeholder="Note (optional), e.g. replaced the tube light">
           <div class="grid g3" style="gap:8px">
-            {% if t.status in ['Open','Reopened'] %}<button class="btn" data-st="Assigned">Assign to me</button>{% endif %}
-            {% if t.status != 'In Progress' %}<button class="btn" data-st="In Progress">Start work</button>{% endif %}
+            {% if t.status == "Open" or t.status == "Reopened" %}<button class="btn" data-st="Assigned">Assign to me</button>{% endif %}
+            {% if t.status != "In Progress" %}<button class="btn" data-st="In Progress">Start work</button>{% endif %}
             <button class="btn primary" data-st="Resolved">Mark resolved</button>
           </div>
-        {% elif t.office != me.office %}
+        {% else if t.office != me.office %}
           <div class="muted">This ticket belongs to {{ t.office }}.</div>
         {% else %}<div class="muted">No action needed.</div>{% endif %}
       {% else %}
-        <div class="muted" style="font-size:12px">Reporters: {{ t.reporters|join(', ') }}</div>
+        <div class="muted" style="font-size:12px">Reporters: {{ t.reporters_text }}</div>
         {% if t.is_open %}
-          <button class="btn danger" id="btnEsc" {{ 'disabled' if t.level>=3 }}><svg class="ic sm"><use href="#i-flame"/></svg> Escalate to level {{ t.level+1 if t.level<3 else 3 }}</button>
-          <div class="row"><select class="input" id="office">{% for o in C.OFFICES %}<option {{ 'selected' if o==t.office }}>{{ o }}</option>{% endfor %}</select><button class="btn" id="btnReassign">Reassign</button></div>
-        {% else %}<div class="muted">Ticket is {{ t.status|lower }}.</div>{% endif %}
+          <button class="btn danger" id="btnEsc" {% if t.level >= 3 %}disabled{% endif %}><svg class="ic sm"><use href="#i-flame"/></svg> Escalate to level {{ t.next_level }}</button>
+          <div class="row"><select class="input" id="office">{% for o in offices %}<option {% if o == t.office %}selected{% endif %}>{{ o }}</option>{% endfor %}</select><button class="btn" id="btnReassign">Reassign</button></div>
+        {% else %}<div class="muted">Ticket is {{ t.status_lower }}.</div>{% endif %}
       {% endif %}
       </div>
     </div>
@@ -128,7 +125,7 @@
 {% endblock %}
 {% block scripts %}
 <script>
-const T = {{ t|tojson }};
+const T = {{ t_json }};
 (async () => {
   const M = await meta();
   const map = drawCampus($('#mini'), M);

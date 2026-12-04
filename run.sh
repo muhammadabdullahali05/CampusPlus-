@@ -1,5 +1,7 @@
 #!/usr/bin/env sh
-# Campus Complaint Management System - macOS / Linux launcher
+# CampusPulse - build (first time) and start on Linux / macOS
 cd "$(dirname "$0")"
-python3 -m pip install -r requirements.txt --quiet
-python3 app.py "$@"
+if [ ! -x build/CampusPulse ]; then
+  cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j4 || exit 1
+fi
+exec ./build/CampusPulse "$@"
