@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block crumb %}Faculty monitor{% endblock %}
+{% block heading %}Campus Operations Dashboard{% endblock %}
+{% block head %}
+<style>
+  .dash{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:18px}
+  .c12{grid-column:span 12}.c8{grid-column:span 8}.c7{grid-column:span 7}.c6{grid-column:span 6}.c5{grid-column:span 5}.c4{grid-column:span 4}
+  .chart-box{position:relative;height:250px}
+  .warp{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;border-radius:14px;border:1px dashed color-mix(in srgb,var(--violet) 50%,var(--border));background:var(--violet-soft)}
+  .warp b{color:var(--violet)}
+  .hot{display:grid;grid-template-columns:22px 1fr 44px;gap:10px;align-items:center;padding:7px 0;font-size:13px}
+  .hot .b{height:8px;border-radius:0 4px 4px 0;background:var(--brand-2);margin-top:4px}
+  .hot .r{font-family:var(--mono);font-weight:800;color:var(--faint)}
+  .sevbar{display:flex;height:12px;border-radius:6px;overflow:hidden;gap:2px;margin:10px 0}
+  .sevbar i{display:block;height:100%}
+  .feed .a{display:grid;grid-template-columns:8px 1fr;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:12.5px}
+  .feed .a:before{content:"";width:8px;height:8px;border-radius:50%;margin-top:6px;background:var(--brand-2)}
+  .feed .a.k-escalated:before,.feed .a.k-reopened:before{background:var(--crit)}
+  .feed .a.k-merged:before{background:var(--violet)}
+  .legend-row{display:flex;gap:14px;font-size:12px;color:var(--text-2)}
+  .legend-row span{display:inline-flex;gap:6px;align-items:center}.legend-row i{width:10px;height:10px;border-radius:3px}
+  @media(max-width:1200px){.c8,.c7,.c6,.c5,.c4{grid-column:span 12}}
+</style>
+{% endblock %}
+{% block content %}
+<div class="warp" style="margin-bottom:18px">
+  <svg class="ic" style="color:var(--violet)"><use href="#i-fast-forward"/></svg>
+  <div style="flex:1;min-width:260px"><b>Demo time machine</b> <span class="muted" style="font-size:12.5px">· fast-forward the clock to watch the SLA min-heap escalate overdue tickets live</span></div>
+  <span class="tag" id="simNow">+0 h</span>
+  <button class="btn sm" data-warp="1">+1 hour</button><button class="btn sm" data-warp="6">+6 hours</button><button class="btn sm" data-warp="24">+1 day</button>
+  <button class="btn sm ghost" id="warpReset"><svg class="ic sm"><use href="#i-rotate-ccw"/></svg> Real time</button>
+  <a class="btn sm primary" href="{{ url_for('export_csv') }}"><svg class="ic sm"><use href="#i-download"/></svg> Monthly report (CSV)</a>
+</div>
+<div class="grid g6" id="kpis"></div>
+
+<div class="dash" style="margin-top:18px">
+  <div class="card c8">
+    <div class="card-h"><h3>Reported vs resolved</h3><span class="sub">last 14 days · day buckets found by binary search</span>
+      <span class="right legend-row"><span><i style="background:var(--s1)"></i>Reported</span><span><i style="background:var(--s3)"></i>Resolved</span></span></div>
+    <div class="card-b"><div class="chart-box"><canvas id="trend"></canvas></div></div>
+  </div>
+  <div class="card c4">
+    <div class="card-h"><h3>Problem hotspots</h3><span class="right dsa-chip">top-k heap · O(n log k)</span></div>
+    <div class="card-b" id="hot"></div>
+  </div>
+
+  <div class="card c7">
+    <div class="card-h"><h3>Escalations &amp; overdue</h3><span class="sub">ordered by level, then priority (merge sort)</span></div>
+    <div class="card-b" style="padding:8px 0 0"><table class="tbl" id="esc"></table></div>
+  </div>
+  <div class="card c5">
+    <div class="card-h"><h3>Open work by office</h3>
+      <span class="right legend-row"><span><i style="background:var(--s1)"></i>On time</span><span><i style="background:var(--crit)"></i>Overdue</span></span></div>
+    <div class="card-b"><div class="chart-box" style="height:270px"><canvas id="offices"></canvas></div></div>
+  </div>
+
+  <div class="card c4">
+    <div class="card-h"><h3>Reports by category</h3><span class="sub">all time</span></div>
+    <div class="card-b"><div class="chart-box" style="height:300px"><canvas id="cats"></canvas></div></div>
+  </div>
+  <div class="card c4">
+    <div class="card-h"><h3>Open by severity</h3></div>
+    <div class="card-b" id="sev"></div>
+    <div class="card-h" style="padding-top:4px"><h3>Most urgent right now</h3><span class="right dsa-chip">max-heap tops</span></div>
+    <div class="card-b" id="urgent" style="font-size:12.5px"></div>
+  </div>
+  <div class="card c4">
+    <div class="card-h"><h3>Live activity</h3><span class="right"><span class="badge st-Resolved"><span class="d pulse" style="background:var(--ok)"></span>live</span></span></div>
+    <div class="card-b feed scroll" id="feed" style="max-height:330px"></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<style>
+  :root{--s1:#257de0;--s3:#00b894}
+  :root[data-theme="dark"]{--s1:#338ced;--s3:#00a888}
+</style>
+<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+<script>
+let charts = {};
+function chartDefaults() {
+  Chart.defaults.font.family = 'Inter, system-ui, sans-serif';
+  Chart.defaults.font.size = 11.5;
+  Chart.defaults.color = cssVar('--muted');
+  Chart.defaults.borderColor = cssVar('--chart-grid');
+}
+const tip = () => ({backgroundColor: cssVar('--surface'), titleColor: cssVar('--text'), bodyColor: cssVar('--text-2'), borderColor: cssVar('--border'), borderWidth: 1, padding: 10, cornerRadius: 10, boxPadding: 4, usePointStyle: true});
+
+function kpi(label, value, sub, tone, ic, suffix = '') {
+  return `<div class="card kpi"><div class="k-l">${label}</div><div class="k-v">${value}<small>${suffix}</small></div><div class="k-s">${sub}</div><div class="k-i tone-${tone}">${icon(ic)}</div></div>`;
+}
+function render(d) {
+  const k = d.kpi;
+  $('#simNow').textContent = (d.offset_hours >= 0 ? '+' : '') + d.offset_hours + ' h';
+  $('#kpis').innerHTML =
+    kpi('Open tickets', k.open, `${k.critical} critical`, 'brand', 'inbox') +
+    kpi('Overdue', k.overdue, `${k.level3} at level 3 (you)`, k.overdue ? 'crit' : 'ok', 'flame') +
+    kpi('SLA compliance', k.sla, 'resolved before deadline', k.sla >= 80 ? 'ok' : 'med', 'timer', '%') +
+    kpi('Avg. resolution', k.avg_hours, 'from report to fix', 'info', 'clock', ' h') +
+    kpi('Satisfaction', k.rating || '–', `${k.ratings} student ratings`, 'med', 'star', ' / 5') +
+    kpi('Duplicates merged', k.merged, 'reports joined to existing tickets', 'violet', 'git-branch');
+
+  const s1 = cssVar('--s1'), s3 = cssVar('--s3'), crit = cssVar('--crit'), brand = cssVar('--brand-2');
+  const labels = d.trend.map(x => new Date(x.day * 1000).toLocaleDateString([], {day: 'numeric', month: 'short'}));
+  if (!charts.trend) {
+    charts.trend = new Chart($('#trend'), {type: 'line', data: {labels, datasets: [
+      {label: 'Reported', data: [], borderColor: s1, backgroundColor: s1 + '22', fill: true, cubicInterpolationMode: 'monotone', borderWidth: 2, pointRadius: 0, pointHoverRadius: 5},
+      {label: 'Resolved', data: [], borderColor: s3, backgroundColor: 'transparent', cubicInterpolationMode: 'monotone', borderWidth: 2, pointRadius: 0, pointHoverRadius: 5}]},
+      options: {maintainAspectRatio: false, interaction: {mode: 'index', intersect: false}, plugins: {legend: {display: false}, tooltip: tip()},
+        scales: {x: {grid: {display: false}}, y: {beginAtZero: true, ticks: {precision: 0}, border: {display: false}}}}});
+  }
+  charts.trend.data.labels = labels;
+  charts.trend.data.datasets[0].data = d.trend.map(x => x.created);
+  charts.trend.data.datasets[1].data = d.trend.map(x => x.resolved);
+  charts.trend.update('none');
+
+  if (!charts.offices) {
+    charts.offices = new Chart($('#offices'), {type: 'bar', data: {labels: [], datasets: [
+      {label: 'On time', data: [], backgroundColor: s1, borderRadius: 4, borderSkipped: false, barThickness: 16},
+      {label: 'Overdue', data: [], backgroundColor: crit, borderRadius: 4, borderSkipped: false, barThickness: 16}]},
+      options: {indexAxis: 'y', maintainAspectRatio: false, plugins: {legend: {display: false}, tooltip: tip()},
+        scales: {x: {stacked: true, beginAtZero: true, ticks: {precision: 0}, border: {display: false}}, y: {stacked: true, grid: {display: false}}}}});
+  }
+  charts.offices.data.labels = d.offices.map(o => o.office.replace(' Administration', ' Admin'));
+  charts.offices.data.datasets[0].data = d.offices.map(o => o.open - o.overdue);
+  charts.offices.data.datasets[1].data = d.offices.map(o => o.overdue);
+  charts.offices.update('none');
+
+  if (!charts.cats) {
+    charts.cats = new Chart($('#cats'), {type: 'bar', data: {labels: [], datasets: [{label: 'Tickets', data: [], backgroundColor: brand, borderRadius: 4, barThickness: 12}]},
+      options: {indexAxis: 'y', maintainAspectRatio: false, plugins: {legend: {display: false}, tooltip: tip()},
+        scales: {x: {beginAtZero: true, ticks: {precision: 0}, border: {display: false}}, y: {grid: {display: false}, ticks: {font: {size: 11}}}}}});
+  }
+  charts.cats.data.labels = d.categories.map(c => c.label);
+  charts.cats.data.datasets[0].data = d.categories.map(c => c.count);
+  charts.cats.update('none');
+
+  const hmax = d.hotspots.length ? d.hotspots[0].count : 1;
+  $('#hot').innerHTML = d.hotspots.map((h, i) => `<div class="hot"><span class="r">${i + 1}</span><div><div class="row between"><b>${esc(h.name)}</b><span class="muted" style="font-size:12px">${h.count} reports</span></div><div class="b" style="width:${h.count / hmax * 100}%"></div></div>
+     <a class="btn sm ghost" href="/map?b=${h.building}" title="Show on map">${icon('map', 'sm')}</a></div>`).join('') +
+    `<div class="note" style="margin-top:10px">Counts every student report (including merged “me too” reports) per building with a hash map, then keeps the 5 largest with a size-5 min-heap.</div>`;
+
+  $('#esc').innerHTML = `<thead><tr><th>Ticket</th><th>Problem</th><th>Office</th><th>Level</th><th>Deadline</th><th></th></tr></thead><tbody>` +
+    (d.escalations.length ? d.escalations.map(t => `<tr class="click" onclick="location='/tickets/${t.id}'"><td><span class="tid">${t.id}</span></td>
+      <td><b>${esc(t.category_label)}</b><div class="muted" style="font-size:12px">${esc(t.location)}</div></td><td>${esc(t.office)}</td>
+      <td>${t.level > 1 ? lvlBadge(t.level) : '<span class="tag">L1</span>'}</td>
+      <td><span class="countdown" data-due="${t.due_at}">${dur(t.due_at - nowS())}</span></td>
+      <td>${t.level < 3 ? `<button class="btn sm" onclick="event.stopPropagation();esc1('${t.id}')">${icon('flame', 'sm')} Escalate</button>` : ''}</td></tr>`).join('')
+      : `<tr><td colspan="6"><div class="empty">${icon('circle-check')}<div>No overdue tickets. Every office is on time.</div></div></td></tr>`) + '</tbody>';
+
+  const tot = d.severity.reduce((s, x) => s + x.count, 0) || 1;
+  const sc = {Critical: 'var(--crit)', High: 'var(--high)', Medium: 'var(--med)', Low: 'var(--low)'};
+  $('#sev').innerHTML = `<div class="sevbar">${d.severity.map(s => `<i style="width:${s.count / tot * 100}%;background:${sc[s.label]}" title="${s.label}: ${s.count}"></i>`).join('')}</div>
+    <div class="legend-row" style="flex-wrap:wrap">${d.severity.map(s => `<span><i style="background:${sc[s.label]}"></i>${s.label} <b>${s.count}</b></span>`).join('')}</div>`;
+  $('#urgent').innerHTML = d.urgent.map(t => `<a href="/tickets/${t.id}" class="row between" style="padding:7px 0;border-bottom:1px solid var(--border)">
+    <span><span class="tid">${t.id}</span> ${esc(t.category_label)} <span class="muted">· ${esc(t.building_name)}</span></span><b>${t.priority}</b></a>`).join('');
+  $('#feed').innerHTML = d.activity.map(a => `<div class="a k-${a.kind}"><div><span class="tid">${a.ticket_id}</span> ${esc(a.note)}<div class="faint" style="font-size:11px">${esc(a.actor_name)} · ${ago(a.created_at)}</div></div></div>`).join('');
+}
+async function load() { try { render(await api('/api/dashboard')); } catch (e) { console.error(e); } }
+async function esc1(id) { try { await api(`/api/tickets/${id}/escalate`, {}); toast('Escalated', `${id} moved up one level.`, 'warn'); load(); } catch (e) { toast('Not possible', e.message, 'danger'); } }
+$$('[data-warp]').forEach(b => b.onclick = async () => {
+  const r = await api('/api/time-warp', {hours: +b.dataset.warp});
+  toast(`Clock +${b.dataset.warp} h`, r.escalated.length ? `${r.escalated.length} ticket(s) escalated: ${r.escalated.slice(0, 5).join(', ')}` : 'No deadlines passed.', r.escalated.length ? 'danger' : 'info');
+  load(); pollNotifications();
+});
+$('#warpReset').onclick = async () => { await api('/api/time-reset', {}); toast('Back to real time', 'Simulation offset cleared.', 'info'); load(); pollNotifications(); };
+chartDefaults();
+document.addEventListener('ccms:theme', () => { Object.values(charts).forEach(c => c.destroy()); charts = {}; chartDefaults(); load(); });
+load();
+setInterval(load, 5000);
+</script>
+{% endblock %}

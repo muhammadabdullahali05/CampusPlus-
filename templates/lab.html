@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+{% block title %}DSA Lab{% endblock %}
+{% block crumb %}See the data structures working on live data{% endblock %}
+{% block heading %}DSA Lab{% endblock %}
+{% block head %}
+<style>
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}
+  .tabs button{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:11px;border:1px solid var(--border);background:var(--surface);font:inherit;font-weight:600;font-size:13px;color:var(--text-2);cursor:pointer}
+  .tabs button.on{background:var(--side);color:#fff;border-color:var(--side)}
+  :root[data-theme="dark"] .tabs button.on{background:var(--brand);color:#04140F;border-color:var(--brand)}
+  .pane{display:none}.pane.on{display:block;animation:tin .3s ease}
+  .lab2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;align-items:start}
+  .code{font-family:var(--mono);font-size:12px;line-height:1.75;background:#0B1714;color:#C9D8D3;border-radius:12px;padding:12px 0;overflow:auto}
+  .code div{padding:0 14px;white-space:pre;border-left:3px solid transparent}
+  .code div.hl{background:rgba(245,165,36,.16);border-left-color:#F5A524;color:#fff}
+  .code .c{color:#5F8A7F}
+  .log{font-family:var(--mono);font-size:11.5px;max-height:210px;overflow:auto;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:8px 10px}
+  .log div{padding:2px 0;border-bottom:1px dashed var(--border)}
+  .hv{width:100%;height:auto;overflow:visible}
+  .hv .node{transition:transform .45s cubic-bezier(.4,.1,.2,1),opacity .3s}
+  .hv .node circle{fill:var(--surface);stroke:var(--border-2);stroke-width:2.5;transition:fill .2s,stroke .2s}
+  .hv .node text{font-size:12.5px;font-weight:750;text-anchor:middle;fill:var(--text)}
+  .hv .node .sub{font-size:9px;font-weight:600;fill:var(--muted)}
+  .hv .node.cmp circle{stroke:#F5A524;fill:color-mix(in srgb,#F5A524 18%,var(--surface))}
+  .hv .node.swp circle{stroke:var(--crit);fill:color-mix(in srgb,var(--crit) 18%,var(--surface))}
+  .hv .node.root circle{stroke:var(--brand-2)}
+  .hv .node.new circle{stroke:var(--violet);fill:var(--violet-soft)}
+  .hv line{stroke:var(--border-2);stroke-width:2}
+  .arr2{display:flex;gap:4px;flex-wrap:wrap;margin-top:12px}
+  .arr2 div{min-width:42px;text-align:center;border:1px solid var(--border);border-radius:8px;padding:4px 6px;background:var(--surface)}
+  .arr2 div b{display:block;font-size:13px}.arr2 div small{font-size:10px;color:var(--faint);font-family:var(--mono)}
+  .arr2 div.cmp{border-color:#F5A524;background:color-mix(in srgb,#F5A524 14%,var(--surface))}
+  .arr2 div.swp{border-color:var(--crit);background:var(--crit-soft)}
+  .dtab{width:100%;font-size:12px;border-collapse:collapse}
+  .dtab td{padding:4px 6px;border-bottom:1px solid var(--border)}
+  .dtab tr.set td{color:var(--muted)}.dtab tr.cur td{background:color-mix(in srgb,#F5A524 16%,transparent);font-weight:700}
+  .dtab tr.upd td:last-child{color:var(--info);font-weight:700}
+  .trie-svg text{font-family:var(--mono);font-weight:700;text-anchor:middle;font-size:12px}
+  .buckets{display:flex;align-items:flex-end;gap:1px;height:120px;border-bottom:1px solid var(--border)}
+  .buckets i{flex:1;background:var(--brand-2);border-radius:2px 2px 0 0;min-height:1px;opacity:.8}
+  .buckets i.hit{background:#F5A524;opacity:1}
+  .chain{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px}
+  .chain span{font-family:var(--mono);font-size:12px;padding:5px 9px;border-radius:8px;border:1.5px solid var(--border-2);background:var(--surface)}
+  .chain span.found{border-color:var(--ok);background:var(--ok-soft);color:var(--ok);font-weight:700}
+  .chain em{color:var(--faint);font-style:normal}
+  .ring-q{display:flex;gap:4px;flex-wrap:wrap}
+  .ring-q div{width:58px;height:46px;border-radius:9px;border:1.5px dashed var(--border-2);display:grid;place-items:center;font-size:10.5px;font-family:var(--mono);text-align:center;position:relative}
+  .ring-q div.full{border-style:solid;border-color:var(--brand-2);background:var(--brand-soft)}
+  .ring-q div .h{position:absolute;top:-17px;font-size:10px;font-weight:700;color:var(--crit)}
+  .bench td,.bench th{text-align:right}.bench td:first-child,.bench th:first-child{text-align:left}
+  .speed{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+  @media(max-width:1100px){.lab2{grid-template-columns:1fr}}
+</style>
+{% endblock %}
+{% block content %}
+<div class="tabs" id="tabs">
+  <button data-t="heap" class="on"><svg class="ic sm"><use href="#i-layers"/></svg> Priority Max-Heap</button>
+  <button data-t="dijkstra"><svg class="ic sm"><use href="#i-route"/></svg> Dijkstra Routing</button>
+  <button data-t="trie"><svg class="ic sm"><use href="#i-network"/></svg> Trie Search</button>
+  <button data-t="hash"><svg class="ic sm"><use href="#i-hash"/></svg> Hash Map</button>
+  <button data-t="sla"><svg class="ic sm"><use href="#i-timer"/></svg> SLA Min-Heap</button>
+  <button data-t="linear"><svg class="ic sm"><use href="#i-binary"/></svg> Queue &amp; Stack</button>
+  <button data-t="bench"><svg class="ic sm"><use href="#i-gauge"/></svg> Benchmarks</button>
+</div>
+
+<!-- HEAP -->
+<section class="pane on" id="p-heap">
+  <div class="lab2">
+    <div class="card">
+      <div class="card-h"><h3>Max-heap sandbox</h3><span class="sub">watch every compare and swap</span>
+        <span class="right speed">Speed <input type="range" id="hSpeed" min="150" max="1200" value="600" style="width:90px;direction:rtl"></span></div>
+      <div class="card-b">
+        <div class="row wrap" style="gap:8px;margin-bottom:10px">
+          <select class="input" id="hOffice" style="width:auto">{% for o in C.OFFICES %}<option>{{ o }}</option>{% endfor %}</select>
+          <button class="btn sm" id="hLoad"><svg class="ic sm"><use href="#i-download"/></svg> Load live office heap</button>
+          <button class="btn sm" id="hRand"><svg class="ic sm"><use href="#i-sparkles"/></svg> Random heap</button>
+          <span style="flex:1"></span>
+          <input class="input" id="hVal" type="number" value="58" style="width:84px">
+          <button class="btn sm primary" id="hPush"><svg class="ic sm"><use href="#i-plus"/></svg> push</button>
+          <button class="btn sm danger" id="hPop"><svg class="ic sm"><use href="#i-arrow-up-right"/></svg> popMax</button>
+        </div>
+        <svg class="hv" id="hSvg" viewBox="0 0 760 300"></svg>
+        <div class="arr2" id="hArr"></div>
+        <div class="muted" style="font-size:12px;margin-top:8px" id="hInfo"></div>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="card"><div class="card-h"><h3>Algorithm</h3><span class="right dsa-chip">O(log n)</span></div>
+        <div class="card-b"><div class="code" id="hCode"></div></div></div>
+      <div class="card"><div class="card-h"><h3>Step log</h3></div><div class="card-b"><div class="log" id="hLog"><div class="muted">Push or pop to see the steps.</div></div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- DIJKSTRA -->
+<section class="pane" id="p-dijkstra">
+  <div class="lab2">
+    <div class="card"><div class="card-b" style="padding:14px">
+      <div class="row wrap" style="gap:8px;margin-bottom:12px">
+        <select class="input" id="dB" style="width:auto"></select>
+        <select class="input" id="dO" style="width:auto">{% for o in C.OFFICES %}<option>{{ o }}</option>{% endfor %}</select>
+        <button class="btn sm primary" id="dPlay"><svg class="ic sm"><use href="#i-play"/></svg> Play</button>
+        <button class="btn sm" id="dStep">Step ›</button>
+        <button class="btn sm ghost" id="dReset"><svg class="ic sm"><use href="#i-rotate-ccw"/></svg></button>
+        <span class="right speed" style="margin-left:auto">Speed <input type="range" id="dSpeed" min="60" max="900" value="380" style="width:90px;direction:rtl"></span>
+      </div>
+      <svg class="campus" id="dMap"></svg>
+      <div id="dMsg" class="note" style="margin-top:10px">Pick where the problem is and which office handles it, then press Play.</div>
+    </div></div>
+    <div class="stack">
+      <div class="card"><div class="card-h"><h3>Dijkstra with our MinHeap</h3><span class="right dsa-chip">O((V+E) log V)</span></div>
+        <div class="card-b"><div class="code" id="dCode"></div></div></div>
+      <div class="card"><div class="card-h"><h3>Distance table</h3><span class="sub">dist[v] in metres</span></div>
+        <div class="card-b scroll" style="max-height:330px"><table class="dtab" id="dTab"></table></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- TRIE -->
+<section class="pane" id="p-trie">
+  <div class="lab2">
+    <div class="card"><div class="card-b">
+      <input class="input" id="tQ" value="hos" placeholder="Type a prefix: lab, hostel, wash…" style="font-size:16px;padding:12px 14px">
+      <div class="row wrap" style="gap:6px;margin-top:10px" id="tPath"></div>
+      <svg class="trie-svg" id="tSvg" style="width:100%;height:auto;margin-top:8px" viewBox="0 0 900 360"></svg>
+    </div></div>
+    <div class="stack">
+      <div class="card"><div class="card-h"><h3>Matches</h3><span class="right dsa-chip">O(L + k)</span></div><div class="card-b" id="tRes"></div></div>
+      <div class="card"><div class="card-b note" style="border:0">Each node stores its children in our own hash map. Every place name is inserted from the start of each word, so “lab” finds <i>Engineering Labs · Lab 3</i>. Search walks one node per typed character, then collects results below that node. The cost depends on the length of the prefix, not on the number of places.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- HASH -->
+<section class="pane" id="p-hash">
+  <div class="lab2">
+    <div class="card">
+      <div class="card-h"><h3>Ticket store: separate chaining</h3><span class="sub" id="hsMeta"></span></div>
+      <div class="card-b">
+        <div class="buckets" id="hsBuckets"></div>
+        <div class="row between muted" style="font-size:11px;margin-top:4px"><span>bucket 0</span><span>each bar = chain length in one bucket</span><span id="hsCap"></span></div>
+        <div class="divider"></div>
+        <div class="row" style="gap:8px"><input class="input" id="hsKey" value="CC-1042" style="max-width:200px;font-family:var(--mono)"><button class="btn primary" id="hsGo"><svg class="ic sm"><use href="#i-search"/></svg> get(key)</button></div>
+        <div id="hsProbe" style="margin-top:14px"></div>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="card"><div class="card-h"><h3>Chain length distribution</h3></div><div class="card-b" id="hsHist"></div></div>
+      <div class="card"><div class="card-h"><h3>Polynomial hash</h3></div><div class="card-b"><div class="code"><div>h = 0</div><div>for ch in key:</div><div>    h = (h * 31 + ord(ch)) mod (2^61 - 1)</div><div>h = mix64(h)          <span class="c"># spread similar keys apart</span></div><div>bucket = h mod capacity</div><div class="c"># resize ×2 when size/capacity &gt; 0.75</div></div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- SLA -->
+<section class="pane" id="p-sla">
+  <div class="lab2">
+    <div class="card">
+      <div class="card-h"><h3>Next deadlines</h3><span class="sub">the SLA job only looks at the top of the min-heap every 5 s</span><span class="right dsa-chip">peek O(1)</span></div>
+      <div class="card-b" style="padding:8px 0 0"><table class="tbl" id="slaTab"></table></div>
+    </div>
+    <div class="stack">
+      <div class="card"><div class="card-h"><h3>Heap internals</h3></div><div class="card-b" id="slaMeta"></div></div>
+      <div class="card"><div class="card-h"><h3>Escalation job</h3></div><div class="card-b"><div class="code">
+<div>while heap.peek().deadline &lt;= now:</div><div>    (d, id) = heap.pop()</div><div>    t = tickets.get(id)            <span class="c"># HashMap</span></div><div>    if not t.open or t.deadline != d:</div><div>        continue                   <span class="c"># lazy deletion</span></div><div>    t.level = min(t.level + 1, 3)</div><div>    notifications.enqueue(...)     <span class="c"># Queue</span></div><div>    t.deadline = now + SLA[t.severity]</div><div>    heap.push((t.deadline, id))</div></div>
+        <div class="muted" style="font-size:12px;margin-top:10px">Try it: as faculty monitor, use the time machine on the dashboard and come back here.</div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- QUEUE / STACK -->
+<section class="pane" id="p-linear">
+  <div class="grid g2">
+    <div class="card"><div class="card-h"><h3>Notification queue</h3><span class="sub">circular array · FIFO delivery</span><span class="right dsa-chip">enqueue/dequeue O(1)</span></div>
+      <div class="card-b"><div class="ring-q" id="qRing" style="margin-top:14px"></div><div class="muted" style="font-size:12px;margin-top:12px" id="qMeta"></div>
+      <div class="note" style="margin-top:12px">Every alert (new ticket, escalation, resolution) is enqueued at the tail. A background worker dequeues from the head every few seconds and delivers in order, so nobody is notified out of sequence. The queue is usually empty because delivery is fast; submit a report and refresh quickly to catch it.</div></div></div>
+    <div class="card"><div class="card-h"><h3>Undo stacks</h3><span class="sub">one per staff member · LIFO</span><span class="right dsa-chip">push/pop O(1)</span></div>
+      <div class="card-b" id="stacks"></div></div>
+  </div>
+</section>
+
+<!-- BENCH -->
+<section class="pane" id="p-bench">
+  <div class="card">
+    <div class="card-h"><h3>Our structures vs naive lists</h3><span class="sub">measured live on this machine</span>
+      <span class="right"><button class="btn primary sm" id="bGo"><svg class="ic sm"><use href="#i-play"/></svg> Run benchmark</button></span></div>
+    <div class="card-b">
+      <table class="tbl bench" id="bTab"><tr><td class="muted">Press “Run benchmark” (takes a few seconds).</td></tr></table>
+      <div class="grid g3" style="margin-top:16px" id="bCharts"></div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/lab.js') }}"></script>
+{% endblock %}

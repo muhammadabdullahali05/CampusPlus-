@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf" content="{{ csrf }}">
+<title>{% block title %}CCMS{% endblock %} · NUTECH CCMS</title>
+<link rel="icon" href="{{ url_for('static', filename='img/nutech_logo.png') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+<script>try{var t=localStorage.getItem('ccms-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+{% block head %}{% endblock %}
+</head>
+<body>
+{% include "_icons.html" %}
+{% macro ic(n, cls='') %}<svg class="ic {{cls}}"><use href="#i-{{n}}"/></svg>{% endmacro %}
+<div class="shell">
+  <aside class="side">
+    <div class="brand">
+      <img src="{{ url_for('static', filename='img/nutech_logo.png') }}" alt="NUTECH">
+      <div><b>CCMS</b><small>Campus Complaint<br>Management System</small></div>
+    </div>
+    {% set ep = request.endpoint %}
+    <nav class="nav">
+      {% if me.role == 'student' %}
+        <div class="nav-label">Student</div>
+        <a href="{{ url_for('student_home') }}" class="{{ 'on' if ep=='student_home' }}">{{ ic('house') }} My Tickets</a>
+        <a href="{{ url_for('report_page') }}" class="{{ 'on' if ep=='report_page' }}">{{ ic('plus') }} Report an Issue</a>
+        <a href="{{ url_for('tickets_page') }}" class="{{ 'on' if ep=='tickets_page' }}">{{ ic('list-checks') }} Campus Issues</a>
+      {% elif me.role == 'staff' %}
+        <div class="nav-label">{{ me.office }}</div>
+        <a href="{{ url_for('staff_home') }}" class="{{ 'on' if ep=='staff_home' }}">{{ ic('inbox') }} Work Queue</a>
+        <a href="{{ url_for('tickets_page') }}" class="{{ 'on' if ep=='tickets_page' }}">{{ ic('list-checks') }} All Tickets</a>
+      {% else %}
+        <div class="nav-label">Faculty Monitor</div>
+        <a href="{{ url_for('monitor_home') }}" class="{{ 'on' if ep=='monitor_home' }}">{{ ic('layout-dashboard') }} Dashboard</a>
+        <a href="{{ url_for('tickets_page') }}" class="{{ 'on' if ep=='tickets_page' }}">{{ ic('list-checks') }} All Tickets</a>
+      {% endif %}
+      <div class="nav-label">Campus</div>
+      <a href="{{ url_for('guide_page') }}" class="{{ 'on' if ep=='guide_page' }}">{{ ic('navigation') }} Campus Guide</a>
+      <a href="{{ url_for('map_page') }}" class="{{ 'on' if ep=='map_page' }}">{{ ic('map') }} Live Campus Map</a>
+      <a href="{{ url_for('lab_page') }}" class="{{ 'on' if ep=='lab_page' }}">{{ ic('cpu') }} DSA Lab</a>
+    </nav>
+    <div class="side-foot">
+      NUTECH University · DSA Project<br>
+      M. Abdullah Ali · A. Faheem Qasim
+    </div>
+  </aside>
+  <div class="main">
+    <header class="top">
+      <div>
+        <div class="crumb">{% block crumb %}{% endblock %}</div>
+        <h1>{% block heading %}{% endblock %}</h1>
+      </div>
+      <form class="top-search" action="{{ url_for('tickets_page') }}">
+        {{ ic('search') }}<input name="q" placeholder="Search tickets, places… (e.g. CC-1042, wifi)" autocomplete="off">
+      </form>
+      <span class="clock-chip" id="clockChip" title="Simulation clock is ahead of real time">{{ ic('fast-forward','sm') }}<span></span></span>
+      <button class="iconbtn" id="themeBtn" title="Toggle theme">{{ ic('moon') }}</button>
+      <div style="position:relative">
+        <button class="iconbtn" id="bellBtn" title="Notifications">{{ ic('bell') }}<span class="dot hidden" id="bellDot">0</span></button>
+        <div class="drop hidden" id="bellDrop"><div class="hd">Notifications <button class="btn sm ghost" id="markRead">Mark all read</button></div><div id="bellList"></div></div>
+      </div>
+      <div class="me">
+        <div class="avatar">{{ me.name|initials }}</div>
+        <div><b>{{ me.name }}</b><small>{{ me.title or (me.reg_no ~ ' · Student') }}</small></div>
+      </div>
+      <a class="iconbtn" href="{{ url_for('logout') }}" title="Log out">{{ ic('log-out') }}</a>
+    </header>
+    <main class="content">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+<div class="toasts" id="toasts"></div>
+<script>window.ME = {{ {'id': me.id, 'role': me.role, 'office': me.office, 'name': me.name}|tojson }};</script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

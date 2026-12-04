@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in · NUTECH CCMS</title>
+<link rel="icon" href="{{ url_for('static', filename='img/nutech_logo.png') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+<script>try{var t=localStorage.getItem('ccms-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<style>
+  .auth{display:grid;grid-template-columns:1.15fr 1fr;min-height:100vh}
+  .auth-l{position:relative;overflow:hidden;color:#fff;padding:44px 52px;display:flex;flex-direction:column;
+    background:radial-gradient(900px 500px at 10% 0%,rgba(45,212,167,.28),transparent 60%),radial-gradient(700px 500px at 100% 100%,rgba(20,163,131,.35),transparent 60%),linear-gradient(140deg,#05201A,#0A3D32 55%,#0E6B57)}
+  .auth-l .logo{display:flex;align-items:center;gap:14px}
+  .auth-l .logo img{width:54px;height:54px;border-radius:50%}
+  .auth-l .logo b{font-size:15px;display:block}.auth-l .logo small{color:rgba(255,255,255,.65);font-size:12.5px}
+  .auth-l h1{font-size:44px;line-height:1.08;font-weight:800;letter-spacing:-.035em;margin-top:auto;max-width:560px}
+  .auth-l h1 em{font-style:normal;background:linear-gradient(90deg,#7FF0CF,#2DD4A7);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .auth-l p{color:rgba(255,255,255,.75);max-width:520px;font-size:15px;margin:16px 0 26px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;max-width:560px}
+  .chips span{font-family:var(--mono);font-size:11.5px;padding:5px 10px;border-radius:99px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#CFF5E9}
+  .auth-l .foot{margin-top:34px;font-size:12px;color:rgba(255,255,255,.55)}
+  #net{position:absolute;inset:0;width:100%;height:100%;opacity:.55;pointer-events:none}
+  .auth-r{display:grid;place-items:center;padding:40px;background:var(--bg)}
+  .box{width:min(420px,100%)}
+  .box h2{font-size:26px;font-weight:750}
+  .box .sub{color:var(--muted);margin:6px 0 24px}
+  .field{margin-bottom:14px}
+  .demo{margin-top:26px}
+  .demo h4{font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:10px;display:flex;align-items:center;gap:8px}
+  .demo-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+  .demo button{display:flex;align-items:center;gap:10px;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--surface);cursor:pointer;font:inherit;color:var(--text);transition:border-color .15s,transform .1s}
+  .demo button:hover{border-color:var(--brand-2);transform:translateY(-1px)}
+  .demo button .r{width:32px;height:32px;border-radius:9px;display:grid;place-items:center}
+  .demo button b{font-size:12.5px;display:block}.demo button small{font-size:11px;color:var(--muted)}
+  @media(max-width:900px){.auth{grid-template-columns:1fr}.auth-l{display:none}}
+</style>
+</head>
+<body>
+{% include "_icons.html" %}
+<div class="auth">
+  <section class="auth-l">
+    <canvas id="net"></canvas>
+    <div class="logo" style="position:relative"><img src="{{ url_for('static', filename='img/nutech_logo.png') }}" alt="NUTECH">
+      <div><b>National University of Technology</b><small>Campus Complaint Management System</small></div></div>
+    <h1 style="position:relative">Every campus problem <em>owned, prioritised</em> and fixed on time.</h1>
+    <p style="position:relative">Report a broken light in under a minute. CCMS routes it to the nearest repair team, ranks it by urgency and escalates it to senior faculty if the deadline is missed.</p>
+    <div class="chips" style="position:relative">
+      <span>HashMap</span><span>Max-Heap</span><span>Min-Heap</span><span>Dijkstra</span><span>Trie</span><span>Queue</span><span>Stack</span><span>Linked List</span><span>Merge Sort</span><span>Binary Search</span>
+    </div>
+    <div class="foot" style="position:relative">DSA Project · Muhammad Abdullah Ali (F25609048) · Abdullah Faheem Qasim (F25609030) · Instructor: Ma'am Tabinda</div>
+  </section>
+  <section class="auth-r">
+    <div class="box">
+      <h2>Welcome back</h2>
+      <div class="sub">Sign in with your university account.</div>
+      {% with msgs = get_flashed_messages() %}{% for m in msgs %}<div class="flash">{{ m }}</div>{% endfor %}{% endwith %}
+      <form method="post" id="f">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <div class="field"><label class="lbl">Username</label><input class="input" name="username" id="u" autocomplete="username" required autofocus></div>
+        <div class="field"><label class="lbl">Password</label><input class="input" type="password" name="password" id="p" autocomplete="current-password" required></div>
+        <button class="btn primary lg" style="width:100%;justify-content:center">Sign in <svg class="ic sm"><use href="#i-chevron-right"/></svg></button>
+      </form>
+      <div class="demo">
+        <h4><svg class="ic sm"><use href="#i-play"/></svg> One-click demo accounts</h4>
+        <div class="demo-grid">
+          <button data-u="ali"><span class="r tone-brand"><svg class="ic"><use href="#i-user"/></svg></span><div><b>Abdullah Ali</b><small>Student</small></div></button>
+          <button data-u="faheem"><span class="r tone-brand"><svg class="ic"><use href="#i-user"/></svg></span><div><b>Faheem Qasim</b><small>Student</small></div></button>
+          <button data-u="maintenance"><span class="r tone-high"><svg class="ic"><use href="#i-wrench"/></svg></span><div><b>Maintenance</b><small>Office staff</small></div></button>
+          <button data-u="electrical"><span class="r tone-med"><svg class="ic"><use href="#i-zap"/></svg></span><div><b>Electrical</b><small>Office staff</small></div></button>
+          <button data-u="it"><span class="r tone-info"><svg class="ic"><use href="#i-wifi"/></svg></span><div><b>IT Services</b><small>Office staff</small></div></button>
+          <button data-u="monitor"><span class="r tone-crit"><svg class="ic"><use href="#i-gauge"/></svg></span><div><b>Dr. Imran Haider</b><small>Faculty monitor</small></div></button>
+        </div>
+        <div class="muted" style="font-size:12px;margin-top:10px">Other staff: housekeeping, security, hostel · password <span class="kbd">demo123</span></div>
+      </div>
+    </div>
+  </section>
+</div>
+<script>
+document.querySelectorAll('.demo button').forEach(b => b.onclick = () => {
+  document.getElementById('u').value = b.dataset.u; document.getElementById('p').value = 'demo123'; document.getElementById('f').submit();
+});
+// animated network: a nod to the campus graph
+(function(){
+  const c = document.getElementById('net'), x = c.getContext('2d'); let W, H, P = [];
+  function size(){ W = c.width = c.offsetWidth * devicePixelRatio; H = c.height = c.offsetHeight * devicePixelRatio; }
+  size(); addEventListener('resize', size);
+  for (let i = 0; i < 46; i++) P.push({x: Math.random(), y: Math.random(), vx: (Math.random() - .5) * .0006, vy: (Math.random() - .5) * .0006});
+  (function f(){
+    x.clearRect(0, 0, W, H);
+    P.forEach(p => { p.x += p.vx; p.y += p.vy; if (p.x < 0 || p.x > 1) p.vx *= -1; if (p.y < 0 || p.y > 1) p.vy *= -1; });
+    for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
+      const dx = (P[i].x - P[j].x) * W, dy = (P[i].y - P[j].y) * H, d = Math.hypot(dx, dy), lim = 170 * devicePixelRatio;
+      if (d < lim) { x.strokeStyle = `rgba(127,240,207,${(1 - d / lim) * .35})`; x.lineWidth = devicePixelRatio; x.beginPath(); x.moveTo(P[i].x * W, P[i].y * H); x.lineTo(P[j].x * W, P[j].y * H); x.stroke(); }
+    }
+    P.forEach(p => { x.fillStyle = 'rgba(127,240,207,.8)'; x.beginPath(); x.arc(p.x * W, p.y * H, 2.2 * devicePixelRatio, 0, 7); x.fill(); });
+    requestAnimationFrame(f);
+  })();
+})();
+</script>
+</body>
+</html>

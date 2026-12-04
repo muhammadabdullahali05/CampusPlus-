@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}Campus Map{% endblock %}
+{% block crumb %}Weighted campus graph · {{ C.BUILDINGS|length }} buildings · {{ C.TEAM_BASES|length }} team bases{% endblock %}
+{% block heading %}Live Campus Map{% endblock %}
+{% block head %}
+<style>
+  .mp{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px;align-items:start}
+  .panel-t{display:flex;gap:8px;align-items:center}
+  .mini-t{padding:10px 0;border-bottom:1px solid var(--border);display:block}
+  .mini-t:last-child{border-bottom:0}
+  @media(max-width:1200px){.mp{grid-template-columns:1fr}}
+</style>
+{% endblock %}
+{% block content %}
+<div class="mp">
+  <div class="card"><div class="card-b" style="padding:14px">
+    <div class="row between wrap" style="margin-bottom:12px;gap:10px">
+      <div class="seg" id="mode"><button class="on" data-m="issues">Open issues</button><button data-m="dist">Walking distances</button></div>
+      <div class="legend">
+        <span><i style="background:#E5484D;border-radius:50%"></i>critical / overdue</span><span><i style="background:#F2711C;border-radius:50%"></i>open issues</span>
+        <span><i style="background:transparent;border:1.5px dashed #E5484D"></i>critical building</span>
+        {% for o in C.OFFICES %}<span><i class="oc" data-o="{{ o }}" style="transform:rotate(45deg)"></i>{{ o }}</span>{% endfor %}
+      </div>
+    </div>
+    <svg class="campus" id="map"></svg>
+  </div></div>
+  <div class="stack">
+    <div class="card">
+      <div class="card-h"><h3>Find the nearest team</h3><span class="right dsa-chip">Dijkstra</span></div>
+      <div class="card-b stack" style="gap:10px">
+        <select class="input" id="rB"></select>
+        <select class="input" id="rO">{% for o in C.OFFICES %}<option>{{ o }}</option>{% endfor %}</select>
+        <button class="btn primary" id="rGo"><svg class="ic sm"><use href="#i-route"/></svg> Animate shortest path</button>
+        <div id="rOut" style="font-size:12.5px"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h3 id="pTitle">Select a building</h3></div>
+      <div class="card-b" id="panel"><div class="muted" style="font-size:13px">Click any building on the map to see its open issues. Pulsing pins mark critical or overdue problems.</div></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+let M, map, DATA = {buildings: {}}, mode = 'issues';
+const NS = 'http://www.w3.org/2000/svg';
+$$('.oc').forEach(i => i.style.background = OFFICE_COLORS[i.dataset.o]);
+async function init() {
+  M = await meta();
+  build();
+  $('#rB').innerHTML = M.buildings.map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join('');
+  const b = new URLSearchParams(location.search).get('b');
+  await loadPins();
+  if (b) select(b);
+  setInterval(loadPins, 6000);
+}
+function build() {
+  map = drawCampus($('#map'), M, {weights: mode === 'dist', onClick: id => { if (M.buildings.find(b => b.id === id)) select(id); }});
+}
+async function loadPins() {
+  DATA = await api('/api/map');
+  const g = $('#map .m-pins');
+  g.innerHTML = '';
+  if (mode !== 'issues') return;
+  Object.entries(DATA.buildings).forEach(([id, b]) => {
+    const [x, y] = cornerXY(M, id);
+    const hot = b.critical || b.overdue, col = hot ? '#E5484D' : '#F2711C', r = 8.5 + Math.min(6, b.reports * .35);
+    const p = document.createElementNS(NS, 'g');
+    p.setAttribute('class', 'm-pin');
+    p.innerHTML = `${hot ? `<circle class="halo" cx="${x}" cy="${y}" r="${r}" fill="${col}"/>` : ''}
+      <circle cx="${x}" cy="${y}" r="${r}" fill="${col}" stroke="var(--map-bg)" stroke-width="3"/><text x="${x}" y="${y + 3.5}">${b.open}</text>
+      <title>${b.open} open issue(s) · ${b.reports} reports</title>`;
+    p.onclick = () => select(id);
+    g.appendChild(p);
+  });
+  if (selected) select(selected, true);
+}
+let selected = null;
+function select(id, quiet) {
+  selected = id;
+  Object.values(map.nodeEls).forEach(n => n.classList.remove('sel'));
+  map.nodeEls[id] && map.nodeEls[id].classList.add('sel');
+  const b = M.buildings.find(x => x.id === id), d = DATA.buildings[id];
+  $('#pTitle').innerHTML = `${esc(b.name)} ${b.critical ? '<span class="badge sev-4">critical place · +5 priority</span>' : ''}`;
+  $('#panel').innerHTML = d ? d.tickets.map(t => `<a class="mini-t" href="/tickets/${t.id}"><div class="row wrap" style="gap:6px"><span class="tid">${t.id}</span><b>${esc(t.category_label)}</b>${sevBadge(t.severity)}${lvlBadge(t.level)}</div>
+      <div class="muted" style="font-size:12px">${esc(t.spot)} · ${t.reports} report(s) · P ${t.priority} · <span class="countdown" data-due="${t.due_at}">${dur(t.due_at - nowS())}</span></div></a>`).join('')
+    : `<div class="empty" style="padding:16px">${icon('circle-check')}<div>No open issues here.</div></div>`;
+  $('#rB').value = id;
+}
+$('#mode').onclick = e => { const b = e.target.closest('button'); if (!b) return; mode = b.dataset.m; $$('#mode button').forEach(x => x.classList.toggle('on', x === b)); build(); loadPins(); };
+
+/* animated Dijkstra on the real campus graph */
+let running = false;
+$('#rGo').onclick = async () => {
+  if (running) return; running = true;
+  const r = await api(`/api/route?building=${$('#rB').value}&office=${encodeURIComponent($('#rO').value)}`);
+  build(); await loadPins();
+  M.teams.forEach(t => map.nodeEls[t.id].classList.toggle('dim', t.office !== r.office));
+  const lay = $('#map .m-labels'); const dl = {};
+  const setDist = (n, v) => { const [x, y0] = cornerXY(M, n), y = y0 + 2; if (!dl[n]) { dl[n] = document.createElementNS(NS, 'text'); dl[n].setAttribute('class', 'm-dist'); dl[n].setAttribute('x', x); dl[n].setAttribute('y', y - 6); lay.appendChild(dl[n]); } dl[n].textContent = v + ' m'; };
+  setDist(r.source, 0);
+  map.nodeEls[r.source].classList.add('src');
+  let visited = 0, prevCur = null;
+  for (const s of r.steps) {
+    if (s.type === 'visit') {
+      prevCur && map.nodeEls[prevCur].classList.replace('current', 'visited');
+      map.nodeEls[s.node].classList.add('current'); prevCur = s.node; visited++;
+      $('#rOut').innerHTML = `Visiting <b>${esc((M.buildings.find(x => x.id === s.node) || M.teams.find(x => x.id === s.node)).name)}</b> at ${s.dist} m · ${visited} settled`;
+      await new Promise(z => setTimeout(z, 260));
+    } else {
+      const e = map.edgeEls[s.from + '|' + s.to]; e && e.classList.add('relax');
+      setDist(s.to, s.dist);
+      await new Promise(z => setTimeout(z, 70));
+      e && e.classList.replace('relax', 'tree');
+    }
+  }
+  prevCur && map.nodeEls[prevCur].classList.replace('current', 'visited');
+  map.showPath(r.path);
+  const team = M.teams.find(t => t.id === r.target);
+  $('#rOut').innerHTML = `<div class="note" style="border-style:solid"><b>${esc(team.name)}</b> is nearest: <b>${r.distance} m</b><br>
+    ${r.candidates.map(c => `${esc(M.teams.find(t => t.id === c.node).name)}: ${c.dist} m`).join(' · ')}<br>
+    <span class="muted">${r.steps.filter(s => s.type === 'visit').length} nodes settled, ${r.steps.filter(s => s.type === 'relax').length} edge relaxations.</span></div>`;
+  running = false;
+};
+init();
+</script>
+{% endblock %}

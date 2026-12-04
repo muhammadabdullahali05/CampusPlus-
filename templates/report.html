@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+{% block title %}Report an Issue{% endblock %}
+{% block crumb %}Student portal{% endblock %}
+{% block heading %}Report an Issue{% endblock %}
+{% block head %}
+<style>
+  .rep{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start}
+  .sec-t{display:flex;align-items:center;gap:10px;font-weight:700;font-size:14.5px;margin-bottom:12px}
+  .sec-t .n{width:24px;height:24px;border-radius:8px;display:grid;place-items:center;background:var(--brand);color:#fff;font-size:12px}
+  :root[data-theme="dark"] .sec-t .n{color:#04140F}
+  .cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:9px}
+  .cat{border:1.5px solid var(--border);border-radius:12px;padding:11px;cursor:pointer;background:var(--surface);transition:all .15s;text-align:left;font:inherit;color:var(--text)}
+  .cat:hover{border-color:var(--brand-2);transform:translateY(-1px)}
+  .cat.on{border-color:var(--brand);background:var(--brand-soft);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand-2) 18%,transparent)}
+  .cat .ci{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:var(--surface-3);color:var(--brand);margin-bottom:8px}
+  .cat.on .ci{background:var(--brand);color:#fff}
+  .cat b{display:block;font-size:12.5px;line-height:1.25}.cat small{font-size:10.5px;color:var(--muted)}
+  .ac{position:relative}
+  .ac-list{position:absolute;left:0;right:0;top:calc(100% + 4px);background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow-lg);z-index:20;overflow:hidden}
+  .ac-list div{padding:9px 12px;cursor:pointer;display:flex;gap:8px;align-items:center;font-size:13px}
+  .ac-list div:hover,.ac-list div.on{background:var(--brand-soft)}
+  .ac-list mark{background:none;color:var(--brand);font-weight:700}
+  .ac-meta{font-size:11px;color:var(--violet);padding:6px 12px;background:var(--violet-soft);font-family:var(--mono)}
+  .sevs{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+  .sev{border:1.5px solid var(--border);border-radius:12px;padding:11px 12px;cursor:pointer;background:var(--surface);font:inherit;text-align:left;color:var(--text);transition:all .15s}
+  .sev b{display:block;font-size:13px}.sev small{color:var(--muted);font-size:11px}
+  .sev.on.s4{border-color:var(--crit);background:var(--crit-soft)}.sev.on.s3{border-color:var(--high);background:var(--high-soft)}
+  .sev.on.s2{border-color:var(--med);background:var(--med-soft)}.sev.on.s1{border-color:var(--low);background:var(--low-soft)}
+  .switch{display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:600;font-size:13px}
+  .switch input{display:none}.switch i{width:38px;height:22px;border-radius:99px;background:var(--border-2);position:relative;transition:.2s}
+  .switch i:after{content:"";position:absolute;width:16px;height:16px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.2s}
+  .switch input:checked+i{background:var(--brand)}.switch input:checked+i:after{left:19px}
+  .dup{border:1.5px solid var(--violet);background:var(--violet-soft);border-radius:12px;padding:12px 14px;display:flex;gap:10px;color:var(--text);font-size:13px}
+  .dup .ic{color:var(--violet)}
+  .prev .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13px}
+  .prev .kv span:nth-child(odd){color:var(--muted)}
+  .formula{font-family:var(--mono);font-size:12px;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;line-height:1.7}
+  .formula b{color:var(--brand)}
+  .big-id{font-family:var(--mono);font-size:40px;font-weight:800;letter-spacing:-.02em;color:var(--brand);text-align:center;margin:6px 0}
+  .okring{width:74px;height:74px;border-radius:50%;background:var(--ok-soft);color:var(--ok);display:grid;place-items:center;margin:0 auto 10px;animation:pop .5s cubic-bezier(.2,.9,.3,1.4)}
+  @media(max-width:1100px){.rep{grid-template-columns:1fr}.sevs{grid-template-columns:repeat(2,1fr)}}
+</style>
+{% endblock %}
+{% block content %}
+<div class="rep">
+  <div class="card"><div class="card-b" style="padding:22px">
+    <div class="sec-t"><span class="n">1</span> What is the problem?</div>
+    <div class="cats" id="cats"></div>
+
+    <div class="divider" style="margin:22px 0"></div>
+    <div class="sec-t"><span class="n">2</span> Where is it?</div>
+    <div class="ac">
+      <input class="input" id="loc" placeholder="Start typing… e.g. “lab 3”, “hostel b”, “library”" autocomplete="off">
+      <div class="ac-list hidden" id="acList"></div>
+    </div>
+    <div class="row" style="margin-top:8px;gap:8px">
+      <select class="input" id="bSel" style="flex:1"></select>
+      <select class="input" id="sSel" style="flex:1"></select>
+    </div>
+
+    <div class="divider" style="margin:22px 0"></div>
+    <div class="sec-t"><span class="n">3</span> How serious is it?</div>
+    <div class="sevs" id="sevs">
+      <button class="sev s1" data-s="1"><b>Low</b><small>Fix within 7 days</small></button>
+      <button class="sev s2 on" data-s="2"><b>Medium</b><small>Fix within 72 h</small></button>
+      <button class="sev s3" data-s="3"><b>High</b><small>Fix within 24 h</small></button>
+      <button class="sev s4" data-s="4"><b>Critical</b><small>Safety risk · 4 h</small></button>
+    </div>
+
+    <div class="divider" style="margin:22px 0"></div>
+    <div class="sec-t"><span class="n">4</span> Describe it</div>
+    <textarea class="input" id="desc" rows="4" maxlength="1000" placeholder="What exactly is wrong? Since when? Any danger?"></textarea>
+    <div class="row between" style="margin-top:12px">
+      <label class="switch"><input type="checkbox" id="anon"><i></i> <span>Report anonymously <span class="muted" style="font-weight:500">· staff won't see your name</span></span></label>
+      <span class="muted" style="font-size:12px" id="cc">0 / 1000</span>
+    </div>
+    <div id="dupBox" style="margin-top:16px"></div>
+    <div class="row" style="margin-top:18px;justify-content:flex-end">
+      <button class="btn primary lg" id="submit"><svg class="ic"><use href="#i-send"/></svg> Submit report</button>
+    </div>
+  </div></div>
+
+  <div class="stack" style="position:sticky;top:84px">
+    <div class="card prev">
+      <div class="card-h"><h3>Live routing preview</h3><span class="right dsa-chip">Dijkstra · O((V+E) log V)</span></div>
+      <div class="card-b">
+        <svg class="campus" id="mini"></svg>
+        <div class="kv" style="margin-top:12px" id="kv"><span>Office</span><b>Choose a problem type</b></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>Priority score</h3><span class="right dsa-chip">Max-Heap key</span></div>
+      <div class="card-b"><div class="formula" id="formula"></div></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const S = {category: null, building: null, spot: null, severity: 2, dup: null};
+let M, map;
+(async function init() {
+  M = await meta();
+  $('#cats').innerHTML = M.categories.map(c => `<button class="cat" data-k="${c.key}"><div class="ci">${icon(c.icon)}</div><b>${esc(c.label)}</b><small>${esc(c.office)}</small></button>`).join('');
+  $('#bSel').innerHTML = '<option value="">Building…</option>' + M.buildings.map(b => `<option value="${b.id}">${esc(b.name)}${b.critical ? ' ★' : ''}</option>`).join('');
+  $('#sSel').innerHTML = '<option value="">Spot…</option>';
+  map = drawCampus($('#mini'), M, {onClick: id => { if (M.buildings.find(b => b.id === id)) setBuilding(id); }});
+  const q = new URLSearchParams(location.search);
+  if (q.get('category')) pickCat(q.get('category'));
+  if (q.get('building') && M.buildings.find(b => b.id === q.get('building'))) setBuilding(q.get('building'), q.get('spot') || undefined);
+  update();
+})();
+
+function pickCat(k) { S.category = k; $$('.cat').forEach(c => c.classList.toggle('on', c.dataset.k === k)); update(); }
+$('#cats').onclick = e => { const b = e.target.closest('.cat'); if (b) pickCat(b.dataset.k); };
+$('#sevs').onclick = e => { const b = e.target.closest('.sev'); if (!b) return; S.severity = +b.dataset.s; $$('.sev').forEach(x => x.classList.toggle('on', x === b)); update(); };
+function setBuilding(id, spot) {
+  S.building = id; const b = M.buildings.find(x => x.id === id);
+  $('#bSel').value = id;
+  $('#sSel').innerHTML = '<option value="">Spot…</option>' + b.spots.map(s => `<option>${esc(s)}</option>`).join('');
+  S.spot = spot || null; if (spot) $('#sSel').value = spot;
+  $('#loc').value = spot ? `${b.name} · ${spot}` : '';
+  Object.values(map.nodeEls).forEach(n => n.classList.remove('sel'));
+  map.nodeEls[id].classList.add('sel');
+  update();
+}
+$('#bSel').onchange = e => e.target.value && setBuilding(e.target.value);
+$('#sSel').onchange = e => { S.spot = e.target.value || null; if (S.spot) $('#loc').value = `${M.buildings.find(b => b.id === S.building).name} · ${S.spot}`; update(); };
+
+/* ---- Trie autocomplete ---- */
+let acIdx = -1, acItems = [];
+$('#loc').addEventListener('input', async e => {
+  const q = e.target.value.trim();
+  if (!q) { $('#acList').classList.add('hidden'); return; }
+  const t0 = performance.now();
+  const d = await api('/api/autocomplete?q=' + encodeURIComponent(q));
+  const ms = (performance.now() - t0).toFixed(0);
+  acItems = d.results; acIdx = -1;
+  const re = new RegExp('(' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig');
+  $('#acList').innerHTML = `<div class="ac-meta">Trie prefix search · ${d.trie_nodes} nodes · ${acItems.length} match${acItems.length === 1 ? '' : 'es'} · ${ms} ms round-trip</div>` +
+    (acItems.length ? acItems.map((r, i) => `<div data-i="${i}">${icon('map', 'sm')} ${esc(r.label).replace(re, '<mark>$1</mark>')}</div>`).join('') : '<div class="muted">No matching place</div>');
+  $('#acList').classList.remove('hidden');
+});
+$('#loc').addEventListener('keydown', e => {
+  const n = acItems.length; if (!n) return;
+  if (e.key === 'ArrowDown') { acIdx = (acIdx + 1) % n; e.preventDefault(); }
+  else if (e.key === 'ArrowUp') { acIdx = (acIdx - 1 + n) % n; e.preventDefault(); }
+  else if (e.key === 'Enter') { e.preventDefault(); choose(acIdx < 0 ? 0 : acIdx); return; }
+  $$('#acList [data-i]').forEach(d => d.classList.toggle('on', +d.dataset.i === acIdx));
+});
+$('#acList').onclick = e => { const d = e.target.closest('[data-i]'); if (d) choose(+d.dataset.i); };
+function choose(i) { const r = acItems[i]; if (!r) return; setBuilding(r.building, r.spot); $('#acList').classList.add('hidden'); }
+document.addEventListener('click', e => { if (!e.target.closest('.ac')) $('#acList').classList.add('hidden'); });
+$('#desc').oninput = e => { $('#cc').textContent = `${e.target.value.length} / 1000`; };
+
+/* ---- live preview: route, duplicate check, priority ---- */
+let seq = 0;
+async function update() {
+  const my = ++seq;
+  const cat = S.category && M.categories.find(c => c.key === S.category);
+  const b = S.building && M.buildings.find(x => x.id === S.building);
+  const sla = M.sla[S.severity];
+  const reports = S.dup ? S.dup.reports + 1 : 1;
+  const crit = b && b.critical ? 1 : 0;
+  const P = 10 * S.severity + 3 * Math.min(reports, 10) + 0 + 5 * crit;
+  $('#formula').innerHTML = `P = 10×S + 3×min(R,10) + min(H,48)/2 + 5×C<br>
+    &nbsp;&nbsp;= 10×<b>${S.severity}</b> + 3×<b>${reports}</b> + <b>0</b> + 5×<b>${crit}</b> = <b style="font-size:15px">${P}</b><br>
+    <span class="muted">S severity · R students reporting · H hours waiting · C critical place${b && b.critical ? ` (${esc(b.name)} ★)` : ''}</span>`;
+  let kv = `<span>Office</span><b>${cat ? esc(cat.office) : '<span class="muted">choose a problem type</span>'}</b>
+            <span>Deadline</span><b>${sla < 24 ? sla + ' hours' : sla / 24 + ' days'} <span class="muted" style="font-weight:500">(${SEV[S.severity]})</span></b>`;
+  if (cat && b) {
+    const r = await api(`/api/route?building=${b.id}&category=${cat.key}`);
+    if (my !== seq) return;
+    const team = M.teams.find(t => t.id === r.target);
+    Object.values(map.nodeEls).forEach(n => n.classList.remove('dim'));
+    M.teams.forEach(t => map.nodeEls[t.id].classList.toggle('dim', t.office !== cat.office));
+    map.showPath(r.path);
+    const alt = r.candidates.filter(c => c.node !== r.target).map(c => `${esc(M.teams.find(t => t.id === c.node).name)} ${c.dist} m`).join(', ');
+    kv += `<span>Nearest team</span><b>${esc(team.name)} · ${r.distance} m</b>
+           <span>Route</span><span style="color:var(--text-2)">${r.path.map(id => esc((M.buildings.find(x => x.id === id) || M.teams.find(x => x.id === id)).name)).join(' → ')}</span>
+           ${alt ? `<span>Other teams</span><span class="muted">${alt}</span>` : ''}`;
+    if (S.spot) {
+      const d = await api(`/api/dupcheck?building=${b.id}&spot=${encodeURIComponent(S.spot)}&category=${cat.key}`);
+      if (my !== seq) return;
+      const changed = JSON.stringify(d.duplicate) !== JSON.stringify(S.dup);
+      S.dup = d.duplicate;
+      $('#dupBox').innerHTML = S.dup ? `<div class="dup">${icon('users')}<div><b>Already reported: <a class="tid" href="/tickets/${S.dup.id}">${S.dup.id}</a> · ${S.dup.reports} student${S.dup.reports > 1 ? 's' : ''} · ${S.dup.status}</b><br>
+        Submitting will merge your report into it (“me too”) and raise its priority instead of creating a duplicate. <span class="dsa-chip">HashMap lookup O(1)</span></div></div>` : '';
+      if (changed) return update();
+    } else { S.dup = null; $('#dupBox').innerHTML = ''; }
+  } else if (b) {
+    map.showPath([]);
+  }
+  $('#kv').innerHTML = kv;
+}
+
+$('#submit').onclick = async () => {
+  if (!S.category) return toast('Missing information', 'Choose what kind of problem it is.', 'warn');
+  if (!S.building || !S.spot) return toast('Missing information', 'Choose where the problem is.', 'warn');
+  const desc = $('#desc').value.trim();
+  if (desc.length < 10) return toast('Missing information', 'Please describe the problem (at least 10 characters).', 'warn');
+  $('#submit').disabled = true;
+  try {
+    const r = await api('/api/report', {category: S.category, building: S.building, spot: S.spot, severity: S.severity, description: desc, anonymous: $('#anon').checked});
+    const msg = r.merged
+      ? (r.already ? `You had already reported this issue.` : `Merged into an existing ticket. ${r.reports} students have now reported it, so its priority rose to <b>${r.priority}</b>.`)
+      : `Sent to <b>${esc(r.office)}</b> · ${esc(r.team)} (${r.distance} m away).<br>Priority <b>${r.priority}</b> · must be fixed within <b>${r.due_hours < 24 ? r.due_hours + ' hours' : r.due_hours / 24 + ' days'}</b>.`;
+    modal(`<div class="okring">${icon('circle-check', 'xl')}</div>
+      <div style="text-align:center"><div class="muted" style="font-weight:600">${r.merged ? 'Your voice was added to' : 'Your ticket number'}</div>
+      <div class="big-id">${r.id}</div><p style="color:var(--text-2);margin:4px 0 20px">${msg}</p>
+      <div class="row" style="justify-content:center"><a class="btn" href="/report">Report another</a><a class="btn primary" href="/tickets/${r.id}">Track ticket ${icon('chevron-right', 'sm')}</a></div></div>`);
+  } catch (e) { toast('Could not submit', e.message, 'danger'); }
+  $('#submit').disabled = false;
+};
+</script>
+{% endblock %}
