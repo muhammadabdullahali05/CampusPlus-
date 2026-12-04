@@ -1,4 +1,27 @@
+# Runtime data (SQLite database is recreated with demo data on first run)
 instance/
+*.db
+*.sqlite3
+
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
 .pytest_cache/
+.venv/
+venv/
+env/
+*.egg-info/
+build/
+dist/
+
+# Secrets and local settings
+.env
+.env.*
+*.pem
+*.key
+
+# Editors and OS
+.idea/
+.DS_Store
+Thumbs.db
+*.log
