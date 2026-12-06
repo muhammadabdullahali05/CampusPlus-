@@ -3,7 +3,6 @@
 //
 // Run:  CampusPulse            then open http://127.0.0.1:5000
 //       CampusPulse --reset    fresh demo data
-#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cmath>
@@ -272,7 +271,7 @@ int main(int argc, char** argv) {
             for (auto& ch : x) ch = (char)std::tolower((unsigned char)ch);
             if (x == ".jpg" || x == ".jpeg" || x == ".png" || x == ".webp") names.push_back(n);
         }
-        std::sort(names.begin(), names.end());
+        names = dsa::merge_sort(names, [](const string& a, const string& b) { return a < b; });
         for (auto& n : names) out.push_back(n);
         crow::response r(out.dump());
         r.set_header("Content-Type", "application/json");
