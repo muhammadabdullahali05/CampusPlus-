@@ -126,7 +126,7 @@ const nm = id => (D.M.buildings.find(x => x.id === id) || D.M.teams.find(x => x.
 async function dLoad() {
   D.playing = false;
   D.r = await api(`/api/route?building=${$('#dB').value}&office=${encodeURIComponent($('#dO').value)}`);
-  D.map = drawCampus($('#dMap'), D.M, {weights: true});
+  D.map = drawCampus($('#dMap'), D.M, {weights: true, flat: true});
   D.M.teams.forEach(t => D.map.nodeEls[t.id].classList.toggle('dim', t.office !== D.r.office));
   D.i = 0; D.dist = {}; D.settled = new Set(); D.dl = {};
   [...D.M.buildings, ...D.M.teams].forEach(n => D.dist[n.id] = Infinity);
