@@ -2,73 +2,97 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sign in · NUTECH CampusPulse</title>
+<title>Sign in · CampusPulse NUTECH</title>
 <link rel="icon" href="/static/img/nutech_logo.png">
 <link rel="stylesheet" href="/static/css/app.css">
-<script>try{var t=localStorage.getItem('cp-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="/static/css/pulse.css">
+<script>try{var d=document.documentElement,t=localStorage.getItem('cp-theme'),p=localStorage.getItem('cp-palette');if(t)d.dataset.theme=t;d.dataset.palette=p||'campus'}catch(e){}</script>
 <style>
-  .auth{display:grid;grid-template-columns:1.15fr 1fr;min-height:100vh}
-  .auth-l{position:relative;overflow:hidden;color:#fff;padding:44px 52px;display:flex;flex-direction:column;
-    background:radial-gradient(900px 500px at 10% 0%,rgba(45,212,167,.28),transparent 60%),radial-gradient(700px 500px at 100% 100%,rgba(20,163,131,.35),transparent 60%),linear-gradient(140deg,#05201A,#0A3D32 55%,#0E6B57)}
-  .auth-l .logo{display:flex;align-items:center;gap:14px}
-  .auth-l .logo img{width:54px;height:54px;border-radius:50%}
-  .auth-l .logo b{font-size:15px;display:block}.auth-l .logo small{color:rgba(255,255,255,.65);font-size:12.5px}
-  .auth-l h1{font-size:44px;line-height:1.08;font-weight:800;letter-spacing:-.035em;margin-top:auto;max-width:560px}
-  .auth-l h1 em{font-style:normal;background:linear-gradient(90deg,#7FF0CF,#2DD4A7);-webkit-background-clip:text;background-clip:text;color:transparent}
-  .auth-l p{color:rgba(255,255,255,.75);max-width:520px;font-size:15px;margin:16px 0 26px}
-  .chips{display:flex;flex-wrap:wrap;gap:8px;max-width:560px}
-  .chips span{font-family:var(--mono);font-size:11.5px;padding:5px 10px;border-radius:99px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#CFF5E9}
-  .auth-l .foot{margin-top:34px;font-size:12px;color:rgba(255,255,255,.55)}
-  #net{position:absolute;inset:0;width:100%;height:100%;opacity:.55;pointer-events:none}
-  .auth-r{display:grid;place-items:center;padding:40px;background:var(--bg)}
-  .box{width:min(420px,100%)}
-  .box h2{font-size:26px;font-weight:750}
-  .box .sub{color:var(--muted);margin:6px 0 24px}
+  .auth{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(380px,.85fr);gap:18px;padding:18px;max-width:1500px;margin:0 auto}
+  .auth-l{position:relative;overflow:hidden;border-radius:30px;padding:40px 44px;display:flex;flex-direction:column;color:#f2f7f5;min-height:640px;
+    background:radial-gradient(110% 120% at 100% 0%,color-mix(in srgb,var(--brand-2) 38%,transparent),transparent 55%),linear-gradient(150deg,var(--ocean),color-mix(in srgb,var(--ocean) 55%,#000));
+    box-shadow:var(--pop);animation:land 1s cubic-bezier(.16,1,.3,1) both}
+  .auth-l .photo{position:absolute;inset:0;border-radius:0;background:transparent;z-index:0}
+  .auth-l .photo.has-photo::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,color-mix(in srgb,var(--ocean) 55%,transparent),color-mix(in srgb,var(--ocean) 92%,#000) 78%)}
+  .auth-l .photo.has-photo~.login-map{opacity:.35}
+  .auth-l>*:not(.photo):not(.login-map){position:relative;z-index:2}
+  .login-map{position:absolute!important;z-index:1;left:50%;top:44%;width:118%;height:auto;transform:translate(-50%,-50%) rotate(-8deg);border-radius:0;pointer-events:none;
+    -webkit-mask-image:radial-gradient(70% 70% at 50% 45%,#000 40%,transparent 80%);mask-image:radial-gradient(70% 70% at 50% 45%,#000 40%,transparent 80%);opacity:.9;
+    --map-bg:transparent;--map-grid:transparent;--map-campus:rgba(255,255,255,.045);--map-wall:rgba(255,255,255,.3);--map-lawn:rgba(143,227,196,.13);--map-lawn-2:rgba(143,227,196,.2);--map-tree:rgba(143,227,196,.3);
+    --map-ground:rgba(255,255,255,.05);--map-road:rgba(255,255,255,.2);--map-road-b:transparent;--map-out:rgba(255,255,255,.1);--map-out-b:transparent;
+    --map-edge:rgba(255,255,255,.22);--map-node:rgba(255,255,255,.1);--map-node-b:rgba(255,255,255,.38);--map-text:rgba(255,255,255,.62);--map-halo:transparent}
+  .login-map .m-t,.login-map .bm-north,.login-map .bm-scale,.login-map .bm-houses,.login-map .bm-plabel{display:none}
+  .login-map .m-b rect{filter:none}.login-map .m-b.crit rect{stroke:rgba(255,255,255,.4);stroke-dasharray:none}
+  .login-map .m-b text{font-size:9px;font-weight:600}
+  .login-map .m-route{stroke:#8fe3c4;stroke-width:5;stroke-dasharray:8 7;animation:flow .9s linear infinite}
+  .login-map .m-b.onpath rect{fill:rgba(143,227,196,.4);stroke:#8fe3c4}.login-map .m-b.src rect,.login-map .m-b.dst rect{fill:#8fe3c4;stroke:#fff}
+  .lg-top{display:flex;align-items:center;gap:14px}
+  .lg-top img{width:52px;height:52px;border-radius:50%;box-shadow:0 0 0 3px rgba(255,255,255,.12)}
+  .lg-top b{display:block;font-size:15px}.lg-top small{color:rgba(242,247,245,.7);font-size:12.5px}
+  .lg-live{margin-left:auto;display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 14px;border-radius:999px;background:rgba(255,255,255,.1);backdrop-filter:blur(8px);font-size:12.5px;font-weight:600}
+  .lg-live .ping{color:#8fe3c4}
+  .auth-l h1{font-size:clamp(38px,4vw,60px);line-height:1.02;font-weight:600;letter-spacing:-.04em;margin-top:auto;max-width:640px}
+  .auth-l h1 em{font-style:normal;color:#8fe3c4}
+  .auth-l p.lead{color:rgba(242,247,245,.78);max-width:540px;font-size:15.5px;margin:16px 0 22px}
+  .chips{display:flex;flex-wrap:wrap;gap:7px;max-width:620px}
+  .chips span{font-family:var(--mono);font-size:11.5px;padding:5px 11px;border-radius:99px;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);color:#d6f5ea;backdrop-filter:blur(6px)}
+  .lg-foot{margin-top:28px;font-size:12px;color:rgba(242,247,245,.6)}
+  .auth-r{display:grid;place-items:center;padding:18px}
+  .box{width:min(440px,100%);padding:34px;border-radius:30px;background:var(--glass);box-shadow:inset 0 0 0 1px var(--rim),var(--pshadow);animation:land 1s cubic-bezier(.16,1,.3,1) both .12s}
+  .box .bm{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;background:var(--pill);color:var(--on-pill);margin-bottom:18px}
+  .box .bm svg{width:26px;height:26px}
+  .box h2{font-size:30px;font-weight:600;letter-spacing:-.03em}
+  .box .sub{color:var(--ink-m);margin:6px 0 22px}
   .field{margin-bottom:14px}
-  .demo{margin-top:26px}
-  .demo h4{font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:10px;display:flex;align-items:center;gap:8px}
+  .demo{margin-top:24px}
+  .demo h4{font-size:11.5px;text-transform:uppercase;letter-spacing:.12em;color:var(--ink-m);margin:0 0 10px;display:flex;align-items:center;gap:8px}
   .demo-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
-  .demo button{display:flex;align-items:center;gap:10px;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--surface);cursor:pointer;font:inherit;color:var(--text);transition:border-color .15s,transform .1s}
-  .demo button:hover{border-color:var(--brand-2);transform:translateY(-1px)}
-  .demo button .r{width:32px;height:32px;border-radius:9px;display:grid;place-items:center}
-  .demo button b{font-size:12.5px;display:block}.demo button small{font-size:11px;color:var(--muted)}
-  @media(max-width:900px){.auth{grid-template-columns:1fr}.auth-l{display:none}}
+  .demo button{display:flex;align-items:center;gap:10px;text-align:left;padding:10px 12px;border-radius:16px;border:0;cursor:pointer;font:inherit;color:#10201b;transition:transform .35s cubic-bezier(.22,1,.36,1)}
+  .demo button:hover{transform:translateY(-2px)}
+  .demo button .r{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.6)}
+  .demo button b{font-size:13px;display:block}.demo button small{font-size:11.5px;color:rgba(16,32,27,.7)}
+  .lg-tools{position:fixed;right:22px;top:22px;display:flex;gap:6px;z-index:5}
+  .lg-tools button{width:42px;height:42px;border-radius:50%;border:0;display:grid;place-items:center;background:var(--glass-2);box-shadow:inset 0 0 0 1px var(--rim);color:var(--ink);cursor:pointer}
+  @media(max-width:980px){.auth{grid-template-columns:1fr}.auth-l{min-height:420px}}
 </style>
 </head>
-<body>
+<body class="login">
 {% include "_icons.html" %}
+<div class="mesh" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="lg-tools"><button id="tTheme" title="Light / dark"><svg class="ic"><use href="#i-moon"/></svg></button></div>
 <div class="auth">
   <section class="auth-l">
-    <canvas id="net"></canvas>
-    <div class="logo" style="position:relative"><img src="/static/img/nutech_logo.png" alt="NUTECH">
-      <div><b>National University of Technology</b><small>CampusPulse · report it, route it, resolve it</small></div></div>
-    <h1 style="position:relative">Every campus problem <em>owned, prioritised</em> and fixed on time.</h1>
-    <p style="position:relative">Report a broken light in under a minute. CampusPulse routes it to the nearest repair team, ranks it by urgency and escalates it to senior faculty if the deadline is missed.</p>
-    <div class="chips" style="position:relative">
-      <span>HashMap</span><span>Max-Heap</span><span>Min-Heap</span><span>Dijkstra</span><span>Trie</span><span>Queue</span><span>Stack</span><span>Linked List</span><span>Merge Sort</span><span>Binary Search</span>
-    </div>
-    <div class="foot" style="position:relative">DSA Project · Muhammad Abdullah Ali (F25609048) · Abdullah Faheem Qasim (F25609030) · Instructor: Ma'am Tabinda</div>
+    <div class="photo" data-photos="*"></div>
+    {% include "_campus_svg.html" %}
+    <div class="lg-top"><img src="/static/img/nutech_logo.png" alt="NUTECH">
+      <div><b>National University of Technology</b><small>IJP Road, Islamabad</small></div>
+      <span class="lg-live"><span class="ping"></span>Campus live</span></div>
+    <h1>Every campus problem, <em>owned</em>, prioritised and fixed on time.</h1>
+    <p class="lead">Report a broken light in under a minute. CampusPulse sends it to the nearest repair team, ranks it by urgency, and escalates it to senior faculty if the deadline is missed. Find any place on campus with walking directions.</p>
+    <div class="chips"><span>HashMap</span><span>Max-Heap</span><span>Min-Heap</span><span>Dijkstra</span><span>Trie</span><span>Queue</span><span>Stack</span><span>Linked List</span><span>Merge Sort</span><span>Binary Search</span><span>C++17</span></div>
+    <div class="lg-foot">DSA Project · Muhammad Abdullah Ali (F25609048) · Abdullah Faheem Qasim (F25609030) · Instructor: Ma'am Tabinda</div>
   </section>
   <section class="auth-r">
     <div class="box">
-      <h2>Welcome back</h2>
+      <div class="bm"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 17h6l3-8 5 15 4-11 2 4h6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <h2>Welcome to CampusPulse</h2>
       <div class="sub">Sign in with your university account.</div>
       {% if length(flash) > 0 %}<div class="flash">{{ flash }}</div>{% endif %}
       <form method="post" id="f">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <div class="field"><label class="lbl">Username</label><input class="input" name="username" id="u" autocomplete="username" required autofocus></div>
         <div class="field"><label class="lbl">Password</label><input class="input" type="password" name="password" id="p" autocomplete="current-password" required></div>
-        <button class="btn primary lg" style="width:100%;justify-content:center">Sign in <svg class="ic sm"><use href="#i-chevron-right"/></svg></button>
+        <button class="btn primary lg" style="width:100%;justify-content:center">Sign in <svg class="ic sm"><use href="#i-arrow-right"/></svg></button>
       </form>
       <div class="demo">
         <h4><svg class="ic sm"><use href="#i-play"/></svg> One-click demo accounts</h4>
         <div class="demo-grid">
-          <button data-u="ali"><span class="r tone-brand"><svg class="ic"><use href="#i-user"/></svg></span><div><b>Abdullah Ali</b><small>Student</small></div></button>
-          <button data-u="faheem"><span class="r tone-brand"><svg class="ic"><use href="#i-user"/></svg></span><div><b>Faheem Qasim</b><small>Student</small></div></button>
-          <button data-u="maintenance"><span class="r tone-high"><svg class="ic"><use href="#i-wrench"/></svg></span><div><b>Maintenance</b><small>Office staff</small></div></button>
-          <button data-u="electrical"><span class="r tone-med"><svg class="ic"><use href="#i-zap"/></svg></span><div><b>Electrical</b><small>Office staff</small></div></button>
-          <button data-u="it"><span class="r tone-info"><svg class="ic"><use href="#i-wifi"/></svg></span><div><b>IT Services</b><small>Office staff</small></div></button>
-          <button data-u="monitor"><span class="r tone-crit"><svg class="ic"><use href="#i-gauge"/></svg></span><div><b>Dr. Imran Haider</b><small>Faculty monitor</small></div></button>
+          <button data-u="ali" style="background:var(--t-mint)"><span class="r"><svg class="ic"><use href="#i-graduation-cap"/></svg></span><div><b>Abdullah Ali</b><small>Student</small></div></button>
+          <button data-u="faheem" style="background:var(--t-sky)"><span class="r"><svg class="ic"><use href="#i-graduation-cap"/></svg></span><div><b>Faheem Qasim</b><small>Student</small></div></button>
+          <button data-u="maintenance" style="background:var(--t-sand)"><span class="r"><svg class="ic"><use href="#i-wrench"/></svg></span><div><b>Maintenance</b><small>Office staff</small></div></button>
+          <button data-u="electrical" style="background:var(--t-lemon)"><span class="r"><svg class="ic"><use href="#i-zap"/></svg></span><div><b>Electrical</b><small>Office staff</small></div></button>
+          <button data-u="it" style="background:var(--t-lilac)"><span class="r"><svg class="ic"><use href="#i-wifi"/></svg></span><div><b>IT Services</b><small>Office staff</small></div></button>
+          <button data-u="monitor" style="background:var(--t-coral)"><span class="r"><svg class="ic"><use href="#i-gauge"/></svg></span><div><b>Dr. Imran Haider</b><small>Faculty monitor</small></div></button>
         </div>
         <div class="muted" style="font-size:12px;margin-top:10px">Other staff: housekeeping, security, hostel · password <span class="kbd">demo123</span></div>
       </div>
@@ -79,22 +103,24 @@
 document.querySelectorAll('.demo button').forEach(b => b.onclick = () => {
   document.getElementById('u').value = b.dataset.u; document.getElementById('p').value = 'demo123'; document.getElementById('f').submit();
 });
-// animated network: a nod to the campus graph
-(function(){
-  const c = document.getElementById('net'), x = c.getContext('2d'); let W, H, P = [];
-  function size(){ W = c.width = c.offsetWidth * devicePixelRatio; H = c.height = c.offsetHeight * devicePixelRatio; }
-  size(); addEventListener('resize', size);
-  for (let i = 0; i < 46; i++) P.push({x: Math.random(), y: Math.random(), vx: (Math.random() - .5) * .0006, vy: (Math.random() - .5) * .0006});
-  (function f(){
-    x.clearRect(0, 0, W, H);
-    P.forEach(p => { p.x += p.vx; p.y += p.vy; if (p.x < 0 || p.x > 1) p.vx *= -1; if (p.y < 0 || p.y > 1) p.vy *= -1; });
-    for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
-      const dx = (P[i].x - P[j].x) * W, dy = (P[i].y - P[j].y) * H, d = Math.hypot(dx, dy), lim = 170 * devicePixelRatio;
-      if (d < lim) { x.strokeStyle = `rgba(127,240,207,${(1 - d / lim) * .35})`; x.lineWidth = devicePixelRatio; x.beginPath(); x.moveTo(P[i].x * W, P[i].y * H); x.lineTo(P[j].x * W, P[j].y * H); x.stroke(); }
-    }
-    P.forEach(p => { x.fillStyle = 'rgba(127,240,207,.8)'; x.beginPath(); x.arc(p.x * W, p.y * H, 2.2 * devicePixelRatio, 0, 7); x.fill(); });
-    requestAnimationFrame(f);
-  })();
+(function () {
+  const d = document.documentElement, btn = document.getElementById('tTheme'), set = () => btn.querySelector('use').setAttribute('href', d.dataset.theme === 'dark' ? '#i-sun' : '#i-moon');
+  set();
+  btn.onclick = () => { d.dataset.theme = d.dataset.theme === 'dark' ? 'light' : 'dark'; try { localStorage.setItem('cp-theme', d.dataset.theme); } catch (e) {} set(); };
+  /* campus photos, if any were added to static/img/campus/ */
+  document.querySelectorAll('.photo[data-photos]').forEach(box => {
+    const want = box.dataset.photos.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+    fetch('/api/campus-photos').then(r => r.ok ? r.json() : []).then(have => {
+      /* "*" means every photo except the banner one */
+      const files = want[0] === '*' ? have.filter(f => !/^hero\./i.test(f)) : have.filter(f => want.includes(f.toLowerCase()));
+      if (!files.length) return;
+      const imgs = files.map((f, i) => { const img = new Image(); img.src = '/static/img/campus/' + encodeURIComponent(f); img.alt = 'NUTECH campus'; img.className = i ? 'off' : ''; return img; });
+      box.classList.add('has-photo');
+      imgs.slice().reverse().forEach(img => box.prepend(img));
+      let k = 0;
+      if (imgs.length > 1) setInterval(() => { imgs[k].classList.add('off'); k = (k + 1) % imgs.length; imgs[k].classList.remove('off'); }, 6000);
+    }).catch(() => {});
+  });
 })();
 </script>
 </body>

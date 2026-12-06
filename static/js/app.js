@@ -107,11 +107,11 @@ setInterval(pollNotifications, 4000);
 function setTheme(t) {
   document.documentElement.dataset.theme = t;
   try { localStorage.setItem('cp-theme', t); } catch (e) {}
-  $('#themeBtn').innerHTML = icon(t === 'dark' ? 'sun' : 'moon');
+  $('#themeBtn use').setAttribute('href', t === 'dark' ? '#i-sun' : '#i-moon');
   document.dispatchEvent(new Event('cp:theme'));
 }
 $('#themeBtn').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
-if (document.documentElement.dataset.theme === 'dark') $('#themeBtn').innerHTML = icon('sun');
+if (document.documentElement.dataset.theme === 'dark') $('#themeBtn use').setAttribute('href', '#i-sun');
 const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 
 /* ---------- modal ---------- */
@@ -287,10 +287,10 @@ function drawCampus(svg, m, opt = {}) {
   function close() { box && box.remove(); box = null; }
   function render(q) {
     q = q.trim().toLowerCase();
-    const pages = $$('.nav a').map(a => ({ic: a.querySelector('use')?.getAttribute('href').slice(3) || 'arrow-up-right', label: a.textContent.trim(), sub: 'Page', href: a.getAttribute('href')}));
+    const pages = $$('.nav.tabs a').map(a => ({ic: a.querySelector('use')?.getAttribute('href').slice(3) || 'arrow-up-right', label: a.textContent.trim(), sub: 'Page', href: a.getAttribute('href')}));
     const pl = places.map(b => ({ic: 'map-pin', label: b.name, sub: 'Show on Campus Guide', href: '/guide?place=' + b.id}));
     const dir = places.map(b => ({ic: 'navigation', label: 'Directions to ' + b.name, sub: 'From the Main Gate', href: '/guide?from=main_gate&to=' + b.id}));
-    const m = q.match(/^cc-?(\d{3,5})$/);
+    const m = q.match(/^c[cp]-?(\d{3,5})$/);
     const tk = m ? [{ic: 'list-checks', label: 'Open ticket CP-' + m[1], sub: 'Ticket', href: '/tickets/CP-' + m[1]}] : [];
     const all = [...tk, ...pages, ...pl, ...(q ? dir : [])];
     items = (q ? all.filter(x => x.label.toLowerCase().includes(q)) : all).slice(0, 9);
@@ -306,4 +306,5 @@ function drawCampus(svg, m, opt = {}) {
   });
   const ts = $('.top-search');
   if (ts) { ts.insertAdjacentHTML('beforeend', '<span class="kbd cmdk-hint">Ctrl K</span>'); ts.querySelector('.cmdk-hint').onclick = open; }
+  window.openCmdk = open;
 })();

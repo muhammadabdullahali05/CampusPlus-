@@ -146,7 +146,7 @@
     </div>
     <div class="stack">
       <div class="card"><div class="card-h"><h3>Chain length distribution</h3></div><div class="card-b" id="hsHist"></div></div>
-      <div class="card"><div class="card-h"><h3>Polynomial hash</h3></div><div class="card-b"><div class="code"><div>h = 0</div><div>for ch in key:</div><div>    h = (h * 31 + ord(ch)) mod (2^61 - 1)</div><div>h = mix64(h)          <span class="c"># spread similar keys apart</span></div><div>bucket = h mod capacity</div><div class="c"># resize ×2 when size/capacity &gt; 0.75</div></div></div></div>
+      <div class="card"><div class="card-h"><h3>Polynomial hash</h3></div><div class="card-b"><div class="code"><div>uint64_t h = 0;</div><div>for (char ch : key)</div><div>    h = (h * 31 + ch) % ((1ULL &lt;&lt; 61) - 1);</div><div>h = mix64(h);          <span class="c">// spread similar keys apart</span></div><div>size_t bucket = h % capacity;</div><div class="c">// resize ×2 when size / capacity &gt; 0.75</div></div></div></div>
     </div>
   </div>
 </section>
@@ -161,7 +161,7 @@
     <div class="stack">
       <div class="card"><div class="card-h"><h3>Heap internals</h3></div><div class="card-b" id="slaMeta"></div></div>
       <div class="card"><div class="card-h"><h3>Escalation job</h3></div><div class="card-b"><div class="code">
-<div>while heap.peek().deadline &lt;= now:</div><div>    (d, id) = heap.pop()</div><div>    t = tickets.get(id)            <span class="c"># HashMap</span></div><div>    if not t.open or t.deadline != d:</div><div>        continue                   <span class="c"># lazy deletion</span></div><div>    t.level = min(t.level + 1, 3)</div><div>    notifications.enqueue(...)     <span class="c"># Queue</span></div><div>    t.deadline = now + SLA[t.severity]</div><div>    heap.push((t.deadline, id))</div></div>
+<div>while (!heap.empty() &amp;&amp; heap.peek().first &lt;= now) {</div><div>    auto [d, id] = heap.pop();</div><div>    Ticket* t = tickets.find(id);  <span class="c">// HashMap</span></div><div>    if (!t-&gt;is_open() || t-&gt;deadline != d)</div><div>        continue;                  <span class="c">// lazy deletion</span></div><div>    t-&gt;level = min(t-&gt;level + 1, 3);</div><div>    notifications.enqueue(...);    <span class="c">// Queue</span></div><div>    t-&gt;deadline = now + SLA[t-&gt;severity];</div><div>    heap.push({t-&gt;deadline, id});  }</div></div>
         <div class="muted" style="font-size:12px;margin-top:10px">Try it: as faculty monitor, use the time machine on the dashboard and come back here.</div></div></div>
     </div>
   </div>

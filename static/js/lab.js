@@ -15,8 +15,8 @@ const HW = 760, SVGNS = 'http://www.w3.org/2000/svg';
 let H = [], uid = 0, busy = false;
 const hpos = i => { const l = Math.floor(Math.log2(i + 1)), k = i - (2 ** l - 1); return [HW * (k + .5) / 2 ** l, 30 + l * 64]; };
 const CODE = [
-  'push(x):', '    a.append(x);  i = n - 1', '    while i > 0:', '        p = (i - 1) // 2', '        if a[i] > a[p]: swap(i, p); i = p', '        else: break',
-  'popMax():', '    top = a[0];  a[0] = a.pop()', '    i = 0', '    while i has a child:', '        c = larger child of i', '        if a[c] > a[i]: swap(i, c); i = c', '        else: break', '    return top'];
+  'void push(Item x) {', '    a.push_back(x);  int i = n - 1;', '    while (i > 0) {', '        int p = (i - 1) / 2;', '        if (a[i] > a[p]) { swap(a[i], a[p]); i = p; }', '        else break;  }  }',
+  'Item popMax() {', '    Item top = a[0];  a[0] = a.back();  a.pop_back();', '    int i = 0;', '    while (2 * i + 1 < n) {', '        int c = larger child of i;', '        if (a[c] > a[i]) { swap(a[c], a[i]); i = c; }', '        else break;  }', '    return top;  }'];
 $('#hCode').innerHTML = CODE.map((l, i) => `<div data-l="${i}">${esc(l)}</div>`).join('');
 const hl = (el, lines) => $$(el + ' div').forEach(d => d.classList.toggle('hl', lines.includes(+d.dataset.l)));
 const hlog = m => { const d = document.createElement('div'); d.innerHTML = m; $('#hLog').prepend(d); };
@@ -112,8 +112,8 @@ $('#hRand').onclick = async () => {
 hLoadLive();
 
 /* ======================= DIJKSTRA ======================= */
-const DCODE = ['dist[*] = ∞;  dist[src] = 0', 'pq.push((0, src))               # our MinHeap', 'while pq not empty:', '    (d, u) = pq.pop()', '    if u is settled: continue', '    settle u',
-  '    for (v, w) in adj[u]:', '        if d + w < dist[v]:', '            dist[v] = d + w;  prev[v] = u', '            pq.push((dist[v], v))', 'return nearest team; path from prev[]'];
+const DCODE = ['dist.fill(INF);  dist[src] = 0;', 'pq.push({0, src});                // our MinHeap', 'while (!pq.empty()) {', '    auto [d, u] = pq.pop();', '    if (settled[u]) continue;', '    settled[u] = true;',
+  '    for (auto [v, w] : adj[u])', '        if (d + w < dist[v]) {', '            dist[v] = d + w;  prev[v] = u;', '            pq.push({dist[v], v});  }  }', 'return nearest team;  path from prev[]'];
 $('#dCode').innerHTML = DCODE.map((l, i) => `<div data-l="${i}">${esc(l)}</div>`).join('');
 let D = {M: null, map: null, r: null, i: 0, dist: {}, settled: new Set(), playing: false, dl: {}};
 async function initDijkstra() {

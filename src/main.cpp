@@ -3,6 +3,7 @@
 //
 // Run:  CampusPulse            then open http://127.0.0.1:5000
 //       CampusPulse --reset    fresh demo data
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cmath>
@@ -195,6 +196,27 @@ int main(int argc, char** argv) {
         d["me_json"] = script_json({{"id", c.user->id}, {"role", c.user->role},
                                     {"office", c.user->office.empty() ? json() : json(c.user->office)}, {"name", c.user->name}});
         d["offices"] = escape_all(campus::OFFICES);
+        // navigation for the top tabs and the dock, by role
+        json nav = json::array();
+        auto link = [&](const char* href, const char* label, const char* icon, const char* ep) {
+            nav.push_back({{"href", href}, {"label", label}, {"icon", icon}, {"on", endpoint == ep}});
+        };
+        const string& role = c.user->role;
+        if (role == "student") {
+            link("/student", "My Tickets", "house", "student_home");
+            link("/report", "Report", "plus", "report_page");
+            link("/tickets", "Campus Issues", "list-checks", "tickets_page");
+        } else if (role == "staff") {
+            link("/staff", "Work Queue", "inbox", "staff_home");
+            link("/tickets", "All Tickets", "list-checks", "tickets_page");
+        } else {
+            link("/monitor", "Dashboard", "layout-dashboard", "monitor_home");
+            link("/tickets", "All Tickets", "list-checks", "tickets_page");
+        }
+        link("/guide", "Campus Guide", "navigation", "guide_page");
+        link("/map", "Live Map", "map", "map_page");
+        link("/lab", "DSA Lab", "cpu", "lab_page");
+        d["nav"] = nav;
         json cats = json::array();
         for (auto& k : campus::CATEGORIES) cats.push_back({{"key", k.key}, {"label", k.label}});
         d["categories"] = escape_all(cats);
@@ -236,6 +258,25 @@ int main(int argc, char** argv) {
         if (p.find("..") != string::npos) return crow::response(404);
         r.set_static_file_info_unsafe((root / "static" / p).string());
         r.set_header("Cache-Control", "public, max-age=3600");
+        return r;
+    });
+
+    // Lists the photos the user dropped into static/img/campus/, so pages only ask for files that exist.
+    CROW_ROUTE(app, "/api/campus-photos")([&] {
+        json out = json::array();
+        std::error_code ec;
+        std::vector<string> names;
+        for (auto& e : fs::directory_iterator(root / "static" / "img" / "campus", ec)) {
+            if (!e.is_regular_file()) continue;
+            string n = e.path().filename().string(), x = e.path().extension().string();
+            for (auto& ch : x) ch = (char)std::tolower((unsigned char)ch);
+            if (x == ".jpg" || x == ".jpeg" || x == ".png" || x == ".webp") names.push_back(n);
+        }
+        std::sort(names.begin(), names.end());
+        for (auto& n : names) out.push_back(n);
+        crow::response r(out.dump());
+        r.set_header("Content-Type", "application/json");
+        r.set_header("Cache-Control", "no-store");
         return r;
     });
 
@@ -521,8 +562,10 @@ int main(int argc, char** argv) {
             latest = std::max(latest, r["id"].get<long long>());
             if (since && r["id"].get<long long>() > since) fresh.push_back(r);
         }
+        int open_now = 0;
+        engine.tickets.for_each([&](const string&, const TicketPtr& t) { open_now += t->is_open(); });
         return json_resp({{"items", items}, {"unread", unread}, {"latest", latest}, {"new", fresh}, {"now", engine.now()},
-                          {"offset_hours", round_to(engine.offset / 3600, 2)}});
+                          {"offset_hours", round_to(engine.offset / 3600, 2)}, {"open_now", open_now}});
     }));
     CROW_ROUTE(app, "/api/notifications/read").methods("POST"_method)(api({}, [&](const crow::request&, Ctx& c) {
         const User& u = *c.user;

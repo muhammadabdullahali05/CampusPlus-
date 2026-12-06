@@ -745,6 +745,42 @@ json Engine::dashboard() {
                 {"rating", rated ? round_to((double)rating_sum / rated, 2) : 0.0}, {"ratings", rated},
                 {"merged", merged}, {"level3", level3}};
     d["trend"] = trend;
+
+    // heatmap: reports in the last 28 days by weekday (Mon..Sun) x time slot, counted with a hash map
+    static const int SLOT_START[] = {0, 8, 10, 12, 14, 16, 18};          // slot 0 = night (18:00-08:00)
+    dsa::HashMap<int, int> cells;
+    int week_now = 0, week_prev = 0;
+    for (auto& t : all) {
+        double age = n - t->created_at;
+        if (age < 0 || age > 28 * day) continue;
+        if (age <= 7 * day) ++week_now; else if (age <= 14 * day) ++week_prev;
+        time_t ct = (time_t)t->created_at; std::tm c{};
+#ifdef _WIN32
+        localtime_s(&c, &ct);
+#else
+        localtime_r(&ct, &c);
+#endif
+        int wd = (c.tm_wday + 6) % 7, slot = 0;
+        for (int k = 6; k >= 1; --k) if (c.tm_hour >= SLOT_START[k]) { slot = k; break; }
+        if (c.tm_hour >= 18) slot = 0;
+        cells.put(slot * 7 + wd, cells.get(slot * 7 + wd, 0) + t->report_count);
+    }
+    json heat = json::array();
+    for (int r = 1; r <= 6; ++r) {                                         // daytime slots first, night last
+        int slot = r == 6 ? 0 : r;
+        json row = json::array();
+        for (int wd = 0; wd < 7; ++wd) row.push_back(cells.get(slot * 7 + wd, 0));
+        heat.push_back(row);
+    }
+    d["heat"] = heat;
+    d["heat_rows"] = {"8-10 am", "10-12", "12-2 pm", "2-4 pm", "4-6 pm", "Evening"};
+    d["week"] = {{"now", week_now}, {"prev", week_prev}};
+
+    // campus health score out of 100: SLA compliance, share of open work on time, satisfaction
+    double on_time_open = open_t.empty() ? 1.0 : 1.0 - (double)overdue.size() / open_t.size();
+    double sla_pct = resolved.empty() ? 100.0 : 100.0 * on_time / resolved.size();
+    double sat = rated ? (double)rating_sum / rated / 5.0 : 1.0;
+    d["health"] = (int)std::lround(0.5 * sla_pct + 30.0 * on_time_open + 20.0 * sat);
     d["categories"] = json::array();
     for (auto& [k, v] : cats) d["categories"].push_back({{"key", k}, {"label", campus::category(k)->label}, {"count", v}});
     d["offices"] = json::array();

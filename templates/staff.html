@@ -60,10 +60,10 @@ async function load() {
   const over = q.filter(t => t.overdue).length, crit = q.filter(t => t.severity === 4).length;
   const avg = q.length ? (q.reduce((s, t) => s + t.priority, 0) / q.length).toFixed(1) : '0';
   $('#kpis').innerHTML = `
-    <div class="card kpi"><div class="k-l">In queue</div><div class="k-v">${q.length}</div><div class="k-s">open tickets for ${esc(ME.office)}</div><div class="k-i tone-brand">${icon('inbox')}</div></div>
-    <div class="card kpi"><div class="k-l">Critical</div><div class="k-v">${crit}</div><div class="k-s">4-hour deadline</div><div class="k-i tone-crit">${icon('triangle-alert')}</div></div>
-    <div class="card kpi"><div class="k-l">Overdue</div><div class="k-v">${over}</div><div class="k-s">escalating to your head of office</div><div class="k-i tone-high">${icon('flame')}</div></div>
-    <div class="card kpi"><div class="k-l">Average priority</div><div class="k-v">${avg}</div><div class="k-s">P = 10S + 3R + H/2 + 5C</div><div class="k-i tone-violet">${icon('gauge')}</div></div>`;
+    <div class="card kpi t-sky"><div class="k-l">In queue</div><div class="k-v">${q.length}</div><div class="k-s">open tickets for ${esc(ME.office)}</div><div class="k-i tone-brand">${icon('inbox')}</div></div>
+    <div class="card kpi t-coral"><div class="k-l">Critical</div><div class="k-v">${crit}</div><div class="k-s">4-hour deadline</div><div class="k-i tone-crit">${icon('triangle-alert')}</div></div>
+    <div class="card kpi t-lemon"><div class="k-l">Overdue</div><div class="k-v">${over}</div><div class="k-s">escalating to your head of office</div><div class="k-i tone-high">${icon('flame')}</div></div>
+    <div class="card kpi t-lilac"><div class="k-l">Average priority</div><div class="k-v">${avg}</div><div class="k-s">P = 10S + 3R + H/2 + 5C</div><div class="k-i tone-violet">${icon('gauge')}</div></div>`;
   const sig = JSON.stringify(q.map(t => [t.id, t.status, t.priority]));
   if (sig !== lastSig) {
     lastSig = sig;
