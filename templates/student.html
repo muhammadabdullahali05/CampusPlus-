@@ -23,12 +23,13 @@
   .due .countdown{grid-row:1/3;grid-column:2;align-self:center;font-size:12.5px;font-weight:600;color:var(--text-2);padding:2px 8px;border-radius:5px;background:var(--surface-3)}
   .due .countdown.soon{background:var(--high-soft);color:var(--high)}
   .due .countdown.late{background:var(--crit-soft);color:var(--crit)}
-  .quick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-  .quick a{display:flex;align-items:center;gap:9px;padding:9px 10px;border:1px solid var(--border);border-radius:7px;background:var(--surface);font-size:13px;font-weight:500;color:var(--text-2);min-width:0;
-    transition:border-color .15s,background-color .15s,color .15s,transform .1s}
-  .quick a span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .quick a .ic{width:16px;height:16px;color:var(--brand-ink);flex:none}
-  .quick a:hover{border-color:var(--brand);background:var(--brand-soft);color:var(--text)}
+  .quick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .quick a{display:flex;align-items:center;gap:11px;padding:8px 10px 8px 8px;border:1px solid var(--border);border-radius:10px;background:var(--surface);font-size:13px;font-weight:550;color:var(--text);min-width:0;
+    transition:border-color .15s,background-color .15s,box-shadow .15s,transform .1s}
+  .quick a span.lb{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .quick a span.lb small{display:block;font-size:11.5px;font-weight:500;color:var(--dept)}
+  .quick a:hover{border-color:var(--dept-line);background:var(--surface-2)}
+  .quick a:focus-visible{border-color:var(--dept);box-shadow:0 0 0 1px var(--dept),0 0 0 4px var(--dept-soft)}
   .quick a:active{transform:scale(.98)}
   .trend .list-row{padding:10px 0;border-bottom:1px solid var(--border)}
   .trend .list-row:last-child{border-bottom:0}
@@ -157,7 +158,7 @@ markSoon(); setInterval(markSoon, 30000);
 
 /* one-click report by category */
 meta().then(m => {
-  $('#quick').innerHTML = m.categories.slice(0, 8).map(c => `<a href="/report?category=${encodeURIComponent(c.key)}" data-tip="${esc(c.office)}">${icon(c.icon)}<span>${esc(c.label)}</span></a>`).join('');
+  $('#quick').innerHTML = m.categories.slice(0, 8).map(c => `<a class="dept-${c.office.toLowerCase().split(' ')[0]}" href="/report?category=${encodeURIComponent(c.key)}"><span class="dept-badge">${icon(c.icon)}</span><span class="lb">${esc(c.label)}<small>${esc(c.office)}</small></span></a>`).join('');
   rowsIn($('#quick'));
 }).catch(() => {});
 

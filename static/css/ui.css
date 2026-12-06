@@ -323,6 +323,19 @@ a.list-row:hover{background:var(--surface-2)}
 .dl i{width:9px;height:9px;border-radius:2px}
 .dl b{font-weight:600;font-variant-numeric:tabular-nums}
 
+/* department tints: each office has its own colour (report cards, quick-report tiles) */
+.dept-maintenance{--dept:#E8590C}.dept-electrical{--dept:#D99A00}.dept-it{--dept:#2F6FDE}
+.dept-housekeeping{--dept:#0C9C86}.dept-security{--dept:#7048E8}.dept-hostel{--dept:#D6336C}
+:root[data-theme="dark"] .dept-maintenance{--dept:#FF8A4C}:root[data-theme="dark"] .dept-electrical{--dept:#F5C04A}:root[data-theme="dark"] .dept-it{--dept:#6EA2FF}
+:root[data-theme="dark"] .dept-housekeeping{--dept:#3FD1B5}:root[data-theme="dark"] .dept-security{--dept:#A08BFF}:root[data-theme="dark"] .dept-hostel{--dept:#FF7AA8}
+[class*="dept-"]{--dept-soft:color-mix(in srgb,var(--dept) 13%,transparent);--dept-line:color-mix(in srgb,var(--dept) 45%,var(--border))}
+:root[data-theme="dark"] [class*="dept-"]{--dept-soft:color-mix(in srgb,var(--dept) 17%,transparent)}
+.dept-badge{width:48px;height:48px;border-radius:12px;display:grid;place-items:center;flex:none;background:var(--dept-soft,var(--surface-3));color:var(--dept,var(--brand));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--dept,var(--brand)) 18%,transparent);transition:background-color .2s var(--ease),color .2s var(--ease)}
+.dept-badge .ic{width:24px;height:24px;stroke-width:1.9;transition:transform .22s var(--ease)}
+:is(a,button):hover>.dept-badge .ic,:is(a,button):focus-visible>.dept-badge .ic{transform:scale(1.14)}
+@media (prefers-reduced-motion:reduce){:is(a,button):hover>.dept-badge .ic{transform:none}}
+
 /* campus photos (static/img/campus/) */
 .photo{position:relative;overflow:hidden}
 .photo img{width:100%;height:100%;object-fit:cover;display:block;transition:opacity 1.2s}

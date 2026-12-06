@@ -8,13 +8,19 @@
   .sec-t{display:flex;align-items:center;gap:10px;font-weight:700;font-size:14.5px;margin-bottom:12px}
   .sec-t .n{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--brand);color:#fff;font-size:12px}
   :root[data-theme="dark"] .sec-t .n{color:#04140F}
-  .cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:9px}
-  .cat{display:flex;flex-direction:column;border:1px solid var(--border);border-radius:8px;padding:11px;cursor:pointer;background:var(--surface);transition:all .15s;text-align:left;font:inherit;color:var(--text)}
-  .cat:hover{border-color:var(--border-2);background:var(--surface-2)}
-  .cat.on{border-color:var(--brand);background:var(--brand-soft);}
-  .cat .ci{width:32px;height:32px;border-radius:6px;display:grid;place-items:center;background:var(--surface-3);color:var(--brand);margin-bottom:8px}
-  .cat.on .ci{background:var(--brand);color:var(--surface)}
-  .cat b{display:block;font-size:12.5px;line-height:1.25}.cat small{font-size:10.5px;color:var(--muted)}
+  .cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px}
+  .cat{position:relative;display:flex;flex-direction:column;gap:10px;border:1px solid var(--border);border-radius:10px;padding:14px;cursor:pointer;background:var(--surface);text-align:left;font:inherit;color:var(--text);
+    transition:border-color .15s var(--ease),box-shadow .15s var(--ease),background-color .15s var(--ease),transform .1s var(--ease)}
+  .cat:hover{border-color:var(--dept-line);background:var(--surface-2)}
+  .cat:active{transform:scale(.985)}
+  .cat.on{border-color:var(--dept);box-shadow:0 0 0 1px var(--dept),0 0 0 4px var(--dept-soft);background:var(--surface)}
+  .cat.on .dept-badge{background:var(--dept);color:#fff}
+  :root[data-theme="dark"] .cat.on .dept-badge{color:#0C110F}
+  .cat .tick{position:absolute;top:10px;right:10px;width:18px;height:18px;border-radius:50%;background:var(--dept);color:#fff;display:grid;place-items:center;opacity:0;transform:scale(.6);transition:opacity .15s,transform .2s var(--ease)}
+  :root[data-theme="dark"] .cat .tick{color:#0C110F}
+  .cat .tick .ic{width:12px;height:12px;stroke-width:3}
+  .cat.on .tick{opacity:1;transform:none}
+  .cat b{display:block;font-size:13px;line-height:1.3;font-weight:600}.cat small{display:block;font-size:11.5px;color:var(--dept);font-weight:550;margin-top:2px}
   .ac{position:relative}
   .ac-list{position:absolute;left:0;right:0;top:calc(100% + 4px);background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow-lg);z-index:20;overflow:hidden}
   .ac-list div{padding:9px 12px;cursor:pointer;display:flex;gap:8px;align-items:center;font-size:13px}
@@ -102,7 +108,7 @@ const S = {category: null, building: null, spot: null, severity: 2, dup: null};
 let M, map;
 (async function init() {
   M = await meta();
-  $('#cats').innerHTML = M.categories.map(c => `<button class="cat" data-k="${c.key}"><div class="ci">${icon(c.icon)}</div><b>${esc(c.label)}</b><small>${esc(c.office)}</small></button>`).join('');
+  $('#cats').innerHTML = M.categories.map(c => `<button class="cat dept-${c.office.toLowerCase().split(' ')[0]}" data-k="${c.key}" aria-pressed="false"><span class="dept-badge">${icon(c.icon)}</span><span class="tick">${icon('check')}</span><span><b>${esc(c.label)}</b><small>${esc(c.office)}</small></span></button>`).join('');
   $('#bSel').innerHTML = '<option value="">Building…</option>' + M.buildings.map(b => `<option value="${b.id}">${esc(b.name)}${b.critical ? ' ★' : ''}</option>`).join('');
   $('#sSel').innerHTML = '<option value="">Spot…</option>';
   map = drawCampus($('#mini'), M, {onClick: id => { if (M.buildings.find(b => b.id === id)) setBuilding(id); }});
@@ -112,7 +118,7 @@ let M, map;
   update();
 })();
 
-function pickCat(k) { S.category = k; $$('.cat').forEach(c => c.classList.toggle('on', c.dataset.k === k)); update(); }
+function pickCat(k) { S.category = k; $$('.cat').forEach(c => { c.classList.toggle('on', c.dataset.k === k); c.setAttribute('aria-pressed', c.dataset.k === k); }); update(); }
 $('#cats').onclick = e => { const b = e.target.closest('.cat'); if (b) pickCat(b.dataset.k); };
 $('#sevs').onclick = e => { const b = e.target.closest('.sev'); if (!b) return; S.severity = +b.dataset.s; $$('.sev').forEach(x => x.classList.toggle('on', x === b)); update(); };
 function setBuilding(id, spot) {
