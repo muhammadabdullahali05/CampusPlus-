@@ -92,28 +92,44 @@
     tabs.addEventListener('mouseleave', () => anim(hov, {opacity: 0}, {duration: 0.18}));
   }
 
-  /* ---------- theme ---------- */
-  const themeUse = document.querySelector('#themeBtn use');
-  const themeMi = document.getElementById('themeMi');
+  /* ---------- theme switcher: Light, Dark, Emerald, Ocean Blue (saved in localStorage "cp-theme") ---------- */
+  const ORDER = ['light', 'dark', 'emerald', 'ocean'];
+  const tb = document.getElementById('themeBtn'), tMenu = document.getElementById('themeMenu');
   const syncTheme = () => {
-    const dark = root.dataset.theme === 'dark';
-    themeUse && themeUse.setAttribute('href', dark ? '#i-sun' : '#i-moon');
-    if (themeMi) { themeMi.querySelector('use').setAttribute('href', dark ? '#i-sun' : '#i-moon'); themeMi.childNodes[1].nodeValue = dark ? 'Light theme' : 'Dark theme'; }
+    const cur = typeof currentTheme === 'function' ? currentTheme() : 'light';
+    document.querySelectorAll('[data-theme-pick]').forEach(b => b.setAttribute('aria-checked', b.dataset.themePick === cur));
   };
   syncTheme();
   document.addEventListener('cp:theme', syncTheme);
-  const flipTheme = () => {
+  const pickTheme = t => {
     if (typeof setTheme !== 'function') return;
     root.classList.add('theme-anim');
-    setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');
+    setTheme(t);
     setTimeout(() => root.classList.remove('theme-anim'), 360);
+    anim(tb && tb.querySelector('.ic'), {rotate: [-50, 0], scale: [0.75, 1]}, {duration: 0.4});
   };
-  const tb = document.getElementById('themeBtn');
-  if (tb) tb.onclick = e => { flipTheme(); anim(tb.querySelector('.ic'), {rotate: [-60, 0], scale: [0.7, 1]}, {duration: 0.4}); };
-  themeMi && themeMi.addEventListener('click', e => { e.stopPropagation(); flipTheme(); });
+  if (tb && tMenu) {
+    tb.onclick = e => {
+      e.stopPropagation();
+      tMenu.classList.toggle('hidden');
+      document.getElementById('meMenu') && document.getElementById('meMenu').classList.add('hidden');
+      document.getElementById('bellDrop') && document.getElementById('bellDrop').classList.add('hidden');
+    };
+    tMenu.addEventListener('click', e => {
+      const b = e.target.closest('[data-theme-pick]');
+      if (!b) return;
+      e.stopPropagation();
+      pickTheme(b.dataset.themePick);
+      setTimeout(() => tMenu.classList.add('hidden'), 140);
+    });
+    document.addEventListener('click', e => { if (!e.target.closest('#themeMenu')) tMenu.classList.add('hidden'); });
+  }
   document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && tMenu) tMenu.classList.add('hidden');
     if (e.key.toLowerCase() !== 't' || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input, textarea, select, [contenteditable]')) return;
-    flipTheme();
+    const cur = typeof currentTheme === 'function' ? currentTheme() : 'light';
+    pickTheme(ORDER[(ORDER.indexOf(cur) + 1) % ORDER.length]);
+    toast('Theme: ' + {light: 'Light', dark: 'Dark', emerald: 'Emerald', ocean: 'Ocean Blue'}[currentTheme()], 'Press T again to switch.', 'info');
   });
 
   /* ---------- dropdowns (notifications, account): open and close with a short scale + fade ---------- */
@@ -139,12 +155,12 @@
   }
   const meBtn = document.getElementById('meBtn'), meMenu = document.getElementById('meMenu');
   const bellBtn = document.getElementById('bellBtn'), bellDrop = document.getElementById('bellDrop');
-  watchDrop(meMenu, meBtn); watchDrop(bellDrop, bellBtn);
+  watchDrop(meMenu, meBtn); watchDrop(bellDrop, bellBtn); watchDrop(tMenu, tb);
   if (meBtn) {
-    meBtn.addEventListener('click', e => { e.stopPropagation(); meMenu.classList.toggle('hidden'); bellDrop && bellDrop.classList.add('hidden'); });
+    meBtn.addEventListener('click', e => { e.stopPropagation(); meMenu.classList.toggle('hidden'); bellDrop && bellDrop.classList.add('hidden'); tMenu && tMenu.classList.add('hidden'); });
     document.addEventListener('click', e => { if (!e.target.closest('#meMenu')) meMenu.classList.add('hidden'); });
   }
-  bellBtn && bellBtn.addEventListener('click', () => meMenu && meMenu.classList.add('hidden'));
+  bellBtn && bellBtn.addEventListener('click', () => { meMenu && meMenu.classList.add('hidden'); tMenu && tMenu.classList.add('hidden'); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { meMenu && meMenu.classList.add('hidden'); bellDrop && bellDrop.classList.add('hidden'); } });
 
   /* ---------- live numbers from the notification poll ---------- */

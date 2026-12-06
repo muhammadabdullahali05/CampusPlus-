@@ -4,9 +4,9 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sign in · CampusPulse NUTECH</title>
 <link rel="icon" href="/static/img/nutech_logo.png">
-<link rel="stylesheet" href="/static/css/app.css?v=20261206c">
-<link rel="stylesheet" href="/static/css/ui.css?v=20261206c">
-<script>try{var d=document.documentElement;d.dataset.theme=localStorage.getItem('cp-theme')||'light';if(!matchMedia('(prefers-reduced-motion: reduce)').matches)d.classList.add('lg-motion')}catch(e){document.documentElement.dataset.theme='light'}</script>
+<link rel="stylesheet" href="/static/css/app.css?v=20261206d">
+<link rel="stylesheet" href="/static/css/ui.css?v=20261206d">
+<script>try{var d=document.documentElement;var T={light:['light',''],dark:['dark',''],emerald:['light','emerald'],ocean:['dark','ocean']},n=localStorage.getItem('cp-theme'),v=T[n]||T.light;d.dataset.theme=v[0];if(v[1])d.dataset.palette=v[1];if(!matchMedia('(prefers-reduced-motion: reduce)').matches)d.classList.add('lg-motion')}catch(e){document.documentElement.dataset.theme='light'}</script>
 <style>
   .auth{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(420px,.9fr)}
   /* left: the institution, on NUTECH forest green, with the real campus plan */
@@ -91,7 +91,7 @@
     <div class="lg-foot lg-in">DSA Project · Muhammad Abdullah Ali (F25609048) · Abdullah Faheem Qasim (F25609030) · Instructor: Ma'am Tabinda</div>
   </section>
   <section class="auth-r">
-    <div class="lg-tools"><button class="iconbtn" id="tTheme" type="button" data-tip="Light / dark" aria-label="Switch theme"><svg class="ic"><use href="#i-sun"/></svg></button></div>
+    <div class="lg-tools"><button class="iconbtn" id="tTheme" type="button" data-tip="Change theme" aria-label="Change colour theme"><svg class="ic"><use href="#i-sun"/></svg></button></div>
     <div class="box">
       <h2 class="lg-in">Sign in</h2>
       <div class="sub lg-in">Use your NUTECH campus account.</div>
@@ -117,7 +117,7 @@
     </div>
   </section>
 </div>
-<script src="/static/vendor/motion-11.11.17.min.js?v=20261206c"></script>
+<script src="/static/vendor/motion-11.11.17.min.js?v=20261206d"></script>
 <script>
 document.querySelectorAll('.demo button').forEach(b => b.onclick = () => {
   document.getElementById('u').value = b.dataset.u; document.getElementById('p').value = 'demo123';
@@ -151,9 +151,16 @@ document.getElementById('pwEye').onclick = function () {
   setTimeout(() => els.forEach(e => { if (getComputedStyle(e).opacity === '0') e.style.opacity = 1; }), 1800);
 })();
 (function () {
-  const d = document.documentElement, btn = document.getElementById('tTheme'), set = () => btn.querySelector('use').setAttribute('href', d.dataset.theme === 'dark' ? '#i-sun' : '#i-moon');
+  const d = document.documentElement, btn = document.getElementById('tTheme'), set = () => btn.querySelector('use').setAttribute('href', '#i-palette');
   set();
-  btn.onclick = () => { d.dataset.theme = d.dataset.theme === 'light' ? 'dark' : 'light'; try { localStorage.setItem('cp-theme', d.dataset.theme); } catch (e) {} set(); };
+  const ORDER = ['light', 'dark', 'emerald', 'ocean'], MAP = {light: ['light', ''], dark: ['dark', ''], emerald: ['light', 'emerald'], ocean: ['dark', 'ocean']};
+  btn.onclick = () => {
+    let cur = 'light'; try { cur = localStorage.getItem('cp-theme') || 'light'; } catch (e) {}
+    const next = ORDER[(ORDER.indexOf(cur) + 1) % ORDER.length];
+    d.dataset.theme = MAP[next][0]; if (MAP[next][1]) d.dataset.palette = MAP[next][1]; else delete d.dataset.palette;
+    try { localStorage.setItem('cp-theme', next); } catch (e) {} set();
+    btn.dataset.tip = 'Theme: ' + {light: 'Light', dark: 'Dark', emerald: 'Emerald', ocean: 'Ocean Blue'}[next];
+  };
   document.querySelectorAll('.photo[data-photos]').forEach(box => {
     fetch('/api/campus-photos').then(r => r.ok ? r.json() : []).then(have => {
       const files = have.filter(f => !/^hero\./i.test(f));

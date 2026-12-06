@@ -6,9 +6,9 @@
 <meta name="csrf" content="{{ csrf }}">
 <title>{% block title %}CampusPulse{% endblock %} · CampusPulse NUTECH</title>
 <link rel="icon" href="/static/img/nutech_logo.png">
-<link rel="stylesheet" href="/static/css/app.css?v=20261206c">
-<link rel="stylesheet" href="/static/css/ui.css?v=20261206c">
-<script>try{var d=document.documentElement;d.dataset.theme=localStorage.getItem('cp-theme')||'light';if(localStorage.getItem('cp-dsa')==='on')d.dataset.dsa='on';if(!matchMedia('(prefers-reduced-motion: reduce)').matches)d.classList.add('js-motion')}catch(e){document.documentElement.dataset.theme='light'}</script>
+<link rel="stylesheet" href="/static/css/app.css?v=20261206d">
+<link rel="stylesheet" href="/static/css/ui.css?v=20261206d">
+<script>try{var d=document.documentElement;var T={light:['light',''],dark:['dark',''],emerald:['light','emerald'],ocean:['dark','ocean']},n=localStorage.getItem('cp-theme'),v=T[n]||T.light;d.dataset.theme=v[0];if(v[1])d.dataset.palette=v[1];if(localStorage.getItem('cp-dsa')==='on')d.dataset.dsa='on';if(!matchMedia('(prefers-reduced-motion: reduce)').matches)d.classList.add('js-motion')}catch(e){document.documentElement.dataset.theme='light'}</script>
 {% block head %}{% endblock %}
 </head>
 <body class="app">
@@ -27,7 +27,17 @@
     <form class="top-search" action="/tickets" role="search">
       <svg class="ic"><use href="#i-search"/></svg><input name="q" placeholder="Search tickets" autocomplete="off" aria-label="Search tickets">
     </form>
-    <button class="iconbtn" id="themeBtn" type="button" data-tip="Light / dark" aria-label="Switch theme"><svg class="ic"><use href="#i-sun"/></svg></button>
+    <div class="pop-wrap">
+      <button class="iconbtn" id="themeBtn" type="button" data-tip="Theme" aria-label="Choose a colour theme" aria-haspopup="menu" aria-expanded="false"><svg class="ic"><use href="#i-palette"/></svg></button>
+      <div class="drop menu theme-menu hidden" id="themeMenu" role="menu" aria-label="Colour theme">
+        <div class="tm-h">Theme</div>
+        <button class="mi" role="menuitemradio" data-theme-pick="light"><span class="sw sw-light"></span>Light<svg class="ic sm ok"><use href="#i-check"/></svg></button>
+        <button class="mi" role="menuitemradio" data-theme-pick="dark"><span class="sw sw-dark"></span>Dark<svg class="ic sm ok"><use href="#i-check"/></svg></button>
+        <button class="mi" role="menuitemradio" data-theme-pick="emerald"><span class="sw sw-emerald"></span>Emerald<svg class="ic sm ok"><use href="#i-check"/></svg></button>
+        <button class="mi" role="menuitemradio" data-theme-pick="ocean"><span class="sw sw-ocean"></span>Ocean Blue<svg class="ic sm ok"><use href="#i-check"/></svg></button>
+        <div class="tm-f">Press <span class="kbd">T</span> to cycle</div>
+      </div>
+    </div>
     <div class="pop-wrap">
       <button class="iconbtn" id="bellBtn" type="button" data-tip="Notifications" aria-label="Notifications" aria-haspopup="true" aria-expanded="false"><svg class="ic"><use href="#i-bell"/></svg><span class="dot hidden" id="bellDot">0</span></button>
       <div class="drop hidden" id="bellDrop"><div class="hd">Notifications <button class="btn sm ghost" id="markRead">Mark all read</button></div><div id="bellList"></div></div>
@@ -41,8 +51,6 @@
       <div class="drop menu hidden" id="meMenu" role="menu">
         <div class="mh"><span class="avatar">{{ me.initials }}</span><div><b>{{ me.name }}</b><small>{{ me.subtitle }}</small></div></div>
         <button class="mi" id="dsaToggle" type="button" role="menuitemcheckbox" aria-checked="false" title="Show how each feature uses the course data structures"><svg class="ic sm"><use href="#i-cpu"/></svg>Show data structures<span class="tgl"></span></button>
-        <button class="mi" id="themeMi" type="button" role="menuitem"><svg class="ic sm"><use href="#i-moon"/></svg>Dark theme<span class="kbd" style="margin-left:auto">T</span></button>
-        <div class="sep"></div>
         <a class="mi" href="/lab" role="menuitem"><svg class="ic sm"><use href="#i-cpu"/></svg>DSA Lab</a>
         <div class="sep"></div>
         <a class="mi" href="/logout" role="menuitem"><svg class="ic sm"><use href="#i-log-out"/></svg>Sign out</a>
@@ -69,10 +77,10 @@
 </main>
 <div class="toasts" id="toasts"></div>
 <script>window.ME = {{ me_json }};</script>
-<script src="/static/vendor/motion-11.11.17.min.js?v=20261206c"></script>
-<script src="/static/js/app.js?v=20261206c"></script>
-<script src="/static/js/iso.js?v=20261206c"></script>
-<script src="/static/js/ui.js?v=20261206c"></script>
+<script src="/static/vendor/motion-11.11.17.min.js?v=20261206d"></script>
+<script src="/static/js/app.js?v=20261206d"></script>
+<script src="/static/js/iso.js?v=20261206d"></script>
+<script src="/static/js/ui.js?v=20261206d"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

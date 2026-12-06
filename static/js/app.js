@@ -101,14 +101,17 @@ pollNotifications();
 setInterval(pollNotifications, 4000);
 
 /* ---------- theme ---------- */
+/* four themes: light, dark, emerald (light base) and ocean (dark base); the palette re-tokenises the base */
+const THEMES = {light: ['light', ''], dark: ['dark', ''], emerald: ['light', 'emerald'], ocean: ['dark', 'ocean']};
+function currentTheme() { try { const t = localStorage.getItem('cp-theme'); if (THEMES[t]) return t; } catch (e) {} return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'; }
 function setTheme(t) {
-  document.documentElement.dataset.theme = t;
+  if (!THEMES[t]) t = 'light';
+  const d = document.documentElement;
+  d.dataset.theme = THEMES[t][0];
+  if (THEMES[t][1]) d.dataset.palette = THEMES[t][1]; else delete d.dataset.palette;
   try { localStorage.setItem('cp-theme', t); } catch (e) {}
-  $('#themeBtn use').setAttribute('href', t === 'dark' ? '#i-sun' : '#i-moon');
-  document.dispatchEvent(new Event('cp:theme'));
+  document.dispatchEvent(new CustomEvent('cp:theme', {detail: t}));
 }
-$('#themeBtn').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
-if (document.documentElement.dataset.theme === 'dark') $('#themeBtn use').setAttribute('href', '#i-sun');
 const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 
 /* ---------- modal ---------- */
