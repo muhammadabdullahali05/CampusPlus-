@@ -7,19 +7,17 @@
   .dash{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:18px}
   .c12{grid-column:span 12}.c8{grid-column:span 8}.c7{grid-column:span 7}.c6{grid-column:span 6}.c5{grid-column:span 5}.c4{grid-column:span 4}
   .chart-box{position:relative;height:250px}
-  .warp{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 12px 10px 10px;border-radius:999px;background:var(--glass);box-shadow:inset 0 0 0 1px var(--rim),var(--pshadow)}
-  .warp-ic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--t-lilac);color:#2a1f5c}
+  .warp{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 14px}
   .warp .seg button{cursor:pointer}
   .health .card-b{display:flex;flex-direction:column;gap:14px}
   .hn b{font-size:15px}.hn p{margin:4px 0 0;font-size:12.5px}
   .hstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:auto}
-  .hstats div{padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.08)}
-  .hstats small{display:block;font-size:11px;opacity:.72}.hstats b{font-size:18px;font-weight:600}
-  @media(max-width:700px){.warp{border-radius:22px}}
+  .hstats div{padding:9px 11px;border-radius:6px;background:var(--surface-2);border:1px solid var(--border)}
+  .hstats small{display:block;font-size:11.5px;color:var(--muted)}.hstats b{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
   .hot{display:grid;grid-template-columns:22px 1fr 44px;gap:10px;align-items:center;padding:7px 0;font-size:13px}
-  .hot .b{height:8px;border-radius:99px;background:linear-gradient(90deg,var(--c2),var(--c1));margin-top:5px}
-  .hot .r{font-family:var(--mono);font-weight:800;color:var(--faint)}
-  .sevbar{display:flex;height:12px;border-radius:6px;overflow:hidden;gap:2px;margin:10px 0}
+  .hot .b{height:6px;border-radius:3px;background:var(--brand);margin-top:5px;opacity:.85}
+  .hot .r{font-family:var(--mono);font-weight:600;color:var(--faint)}
+  .sevbar{display:flex;height:10px;border-radius:3px;overflow:hidden;gap:2px;margin:10px 0}
   .sevbar i{display:block;height:100%}
   .feed .a{display:grid;grid-template-columns:8px 1fr;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:12.5px}
   .feed .a:before{content:"";width:8px;height:8px;border-radius:50%;margin-top:6px;background:var(--brand-2)}
@@ -28,34 +26,27 @@
   .legend-row{display:flex;gap:14px;font-size:12px;color:var(--text-2)}
   .legend-row span{display:inline-flex;gap:6px;align-items:center}.legend-row i{width:10px;height:10px;border-radius:3px}
   @media(max-width:1200px){.c8,.c7,.c6,.c5,.c4{grid-column:span 12}}
-  @keyframes draw{to{stroke-dashoffset:0}}
-  @keyframes spinin{from{transform:rotate(-90deg) scale(.6);opacity:0}}
 </style>
 {% endblock %}
 {% block content %}
-<div class="warp" style="margin-bottom:16px">
-  <span class="warp-ic"><svg class="ic"><use href="#i-fast-forward"/></svg></span>
-  <div style="flex:1;min-width:240px"><b>Demo time machine</b><div class="muted" style="font-size:12.5px">Fast-forward the clock and watch the SLA min-heap escalate overdue tickets live</div></div>
+<div class="card warp" style="margin-bottom:16px">
+  <div style="flex:1;min-width:240px"><b style="font-weight:600">Demo clock</b><div class="muted" style="font-size:12.5px">Move the clock forward to test deadline escalation. <span class="dsa-chip">SLA min-heap</span></div></div>
   <span class="tag" id="simNow">+0 h</span>
   <div class="seg"><button data-warp="1">+1 hour</button><button data-warp="6">+6 hours</button><button data-warp="24">+1 day</button></div>
   <button class="btn sm ghost" id="warpReset"><svg class="ic sm"><use href="#i-rotate-ccw"/></svg> Real time</button>
-  <a class="btn sm primary" href="/monitor/export.csv"><svg class="ic sm"><use href="#i-download"/></svg> Monthly report</a>
+  <a class="btn sm" href="/monitor/export.csv"><svg class="ic sm"><use href="#i-download"/></svg> Monthly report (CSV)</a>
 </div>
 
 <section class="grid g4" id="kpis">
-  <div class="card kpi t-sky"><div class="k-l">Open tickets</div><div class="k-v"><span id="kOpen">0</span></div><div class="k-s" id="kOpenS">&nbsp;</div>
-    <div class="k-i"><svg class="ic"><use href="#i-inbox"/></svg></div><div class="k-viz"><span class="minibars" id="kBars"><span><i></i></span><span><i></i></span><span><i></i></span><span><i></i></span><span><i></i></span></span></div></div>
-  <div class="card kpi t-mint"><div class="k-l">SLA compliance</div><div class="k-v"><span id="kSla">0</span><small>%</small></div><div class="k-s">resolved before the deadline</div>
-    <div class="k-i"><svg class="ic"><use href="#i-timer"/></svg></div><div class="k-viz"><svg id="kSpark" viewBox="0 0 84 40" width="84" height="40" style="overflow:visible"></svg></div></div>
-  <div class="card kpi t-lemon"><div class="k-l">Overdue now</div><div class="k-v"><span id="kOver">0</span></div><div class="k-s" id="kOverS">&nbsp;</div>
-    <div class="k-i"><svg class="ic"><use href="#i-flame"/></svg></div><div class="k-viz"><span class="miniring"><svg viewBox="0 0 44 44" width="46" height="46"><circle cx="22" cy="22" r="17" fill="none" stroke-width="5" stroke="rgba(16,32,27,.1)"/><circle id="kRing" cx="22" cy="22" r="17" fill="none" stroke-width="5" stroke="#10201b" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" style="transition:stroke-dasharray 1.4s cubic-bezier(.65,0,.35,1)"/></svg><b id="kRingT">0%</b></span></div></div>
-  <div class="card kpi t-coral"><div class="k-l">Student satisfaction</div><div class="k-v"><span id="kRate">0</span><small> / 5</small></div><div class="k-s" id="kRateS">&nbsp;</div>
-    <div class="k-i"><svg class="ic"><use href="#i-star"/></svg></div></div>
+  <div class="card kpi acc-info"><div class="k-l">Open tickets</div><div class="k-v"><span id="kOpen">0</span></div><div class="k-s" id="kOpenS">&nbsp;</div></div>
+  <div class="card kpi acc-ok"><div class="k-l">SLA compliance</div><div class="k-v"><span id="kSla">0</span><small>%</small></div><div class="k-s">Resolved before the deadline</div></div>
+  <div class="card kpi acc-crit"><div class="k-l">Overdue</div><div class="k-v"><span id="kOver">0</span></div><div class="k-s" id="kOverS">&nbsp;</div></div>
+  <div class="card kpi acc-med"><div class="k-l">Student satisfaction</div><div class="k-v"><span id="kRate">0</span><small> / 5</small></div><div class="k-s" id="kRateS">&nbsp;</div></div>
 </section>
 
 <div class="dash" style="margin-top:16px">
-  <div class="card ocean c4 health">
-    <div class="card-h"><h3>Campus health</h3><span class="sub">score out of 100</span></div>
+  <div class="card c4 health">
+    <div class="card-h"><h3>Campus health</h3><span class="sub">Score out of 100</span></div>
     <div class="card-b">
       <div class="gauge" id="gauge"></div>
       <div class="hn"><b id="hTitle">&nbsp;</b><p class="muted" id="hText">&nbsp;</p></div>
@@ -63,23 +54,23 @@
     </div>
   </div>
   <div class="card c8">
-    <div class="card-h"><h3>Reported vs resolved</h3><span class="sub">last 14 days · day buckets found by binary search</span>
+    <div class="card-h"><h3>Reported vs resolved</h3><span class="sub">Last 14 days</span><span class="dsa-chip">binary search</span>
       <span class="right legend-row"><span><i style="background:var(--c1)"></i>Reported</span><span><i style="background:var(--c3)"></i>Resolved</span></span></div>
     <div class="card-b"><div class="chart-box" style="height:290px"><canvas id="trend"></canvas></div></div>
   </div>
 
   <div class="card c7">
-    <div class="card-h"><h3>When problems are reported</h3><span class="sub">last 4 weeks · hash map of weekday × time</span>
+    <div class="card-h"><h3>When problems are reported</h3><span class="sub">Last 4 weeks</span><span class="dsa-chip">hash map</span>
       <span class="right heat-legend" id="heatLegend"></span></div>
     <div class="card-b"><div class="heat" id="heat"></div></div>
   </div>
   <div class="card c5">
-    <div class="card-h"><h3>Reports by category</h3><span class="sub">all time</span></div>
+    <div class="card-h"><h3>Reports by category</h3><span class="sub">All time</span></div>
     <div class="card-b"><div class="donut-wrap" id="donut"></div></div>
   </div>
 
   <div class="card c7">
-    <div class="card-h"><h3>Escalations &amp; overdue</h3><span class="sub">ordered by level, then priority (merge sort)</span></div>
+    <div class="card-h"><h3>Escalations &amp; overdue</h3><span class="sub">Highest level first</span><span class="dsa-chip">merge sort</span></div>
     <div class="card-b" style="padding:8px 0 0"><table class="tbl" id="esc"></table></div>
   </div>
   <div class="card c5">
@@ -99,7 +90,7 @@
     <div class="card-b" id="urgent" style="font-size:12.5px"></div>
   </div>
   <div class="card c4">
-    <div class="card-h"><h3>Live activity</h3><span class="right"><span class="badge st-Resolved"><span class="d pulse" style="background:var(--ok)"></span>live</span></span></div>
+    <div class="card-h"><h3>Live activity</h3><span class="right muted" style="font-size:12px">Updates every 5 s</span></div>
     <div class="card-b feed scroll" id="feed" style="max-height:330px"></div>
   </div>
 </div>
@@ -109,51 +100,26 @@
 <script>
 let charts = {};
 function chartDefaults() {
-  Chart.defaults.font.family = 'Urbanist, Inter, system-ui, sans-serif';
+  Chart.defaults.font.family = 'Inter, system-ui, sans-serif';
   Chart.defaults.font.size = 11.5;
   Chart.defaults.color = cssVar('--muted');
   Chart.defaults.borderColor = cssVar('--chart-grid');
 }
-const tip = () => ({backgroundColor: cssVar('--pill'), titleColor: cssVar('--on-pill'), bodyColor: cssVar('--on-pill'), borderWidth: 0, padding: 10, cornerRadius: 12, boxPadding: 4, usePointStyle: true});
+const tip = () => ({backgroundColor: cssVar('--tip-bg'), titleColor: cssVar('--tip-ink'), bodyColor: cssVar('--tip-ink'), borderWidth: 0, padding: 9, cornerRadius: 6, boxPadding: 4, usePointStyle: true});
 
 const GAUGE_ARC = 'M30 125 A90 90 0 0 1 210 125';
 function gaugeSVG() {
-  let ticks = '';
-  for (let i = 0; i < 31; i++) {
-    const a = Math.PI - i / 30 * Math.PI, r1 = 104, r2 = i % 5 === 0 ? 113 : 109;
-    ticks += `<line x1="${120 + r1 * Math.cos(a)}" y1="${125 - r1 * Math.sin(a)}" x2="${120 + r2 * Math.cos(a)}" y2="${125 - r2 * Math.sin(a)}" stroke="#f2f7f5" stroke-width="2" stroke-linecap="round" opacity=".14"/>`;
-  }
   return `<svg viewBox="0 0 240 136" role="img" aria-label="Campus health score">
-    <defs><linearGradient id="gg" x1="0" x2="1"><stop offset="0" stop-color="#f6b9a6"/><stop offset=".5" stop-color="#f1e39a"/><stop offset="1" stop-color="#8fe3c4"/></linearGradient></defs>
-    <g class="gt">${ticks}</g>
-    <path d="${GAUGE_ARC}" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="16" stroke-linecap="round"/>
-    <path id="gArc" d="${GAUGE_ARC}" fill="none" stroke="url(#gg)" stroke-width="16" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100"/>
-    <circle id="gK1" r="10" cx="30" cy="125" fill="var(--ocean)" stroke="#f2f7f5" stroke-width="3"/><circle id="gK2" r="4" cx="30" cy="125" fill="#f2f7f5"/></svg>
-    <div class="gv"><p style="margin:0;display:flex;align-items:center;gap:7px"><b id="gNum">0</b></p><small>of 100 points</small></div>`;
+    <path d="${GAUGE_ARC}" fill="none" stroke="var(--surface-3)" stroke-width="14" stroke-linecap="round"/>
+    <path id="gArc" d="${GAUGE_ARC}" fill="none" stroke="var(--ok)" stroke-width="14" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" style="transition:stroke-dasharray .8s ease,stroke .3s"/></svg>
+    <div class="gv"><b id="gNum">0</b><small>of 100</small></div>`;
 }
-let gaugeV = 0;
+let gaugeV = -1;
 function setGauge(score) {
-  const from = gaugeV, t0 = performance.now(), dur = 1700;
   gaugeV = score;
-  const ticks = $$('#gauge .gt line');
-  const step = now => {
-    const k = Math.min(1, (now - t0) / dur), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2, v = from + (score - from) * e;
-    const a = Math.PI - v / 100 * Math.PI, x = 120 + 90 * Math.cos(a), y = 125 - 90 * Math.sin(a);
-    $('#gArc').setAttribute('stroke-dasharray', `${v} 100`);
-    ['#gK1', '#gK2'].forEach(s => { $(s).setAttribute('cx', x); $(s).setAttribute('cy', y); });
-    $('#gNum').textContent = Math.round(v);
-    const lit = Math.round(v / 100 * 30);
-    ticks.forEach((l, i) => l.setAttribute('opacity', i <= lit ? .85 : .14));
-    if (k < 1) requestAnimationFrame(step);
-  };
-  requestAnimationFrame(step);
-}
-function spark(vals) {
-  const lo = Math.min(...vals), hi = Math.max(...vals, lo + 1);
-  const xy = vals.map((v, i) => [4 + i * (76 / (vals.length - 1)), 34 - (v - lo) / (hi - lo) * 28]);
-  const line = xy.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' '), e = xy[xy.length - 1];
-  return `<path d="${line} L80 40 L4 40 Z" fill="rgba(16,32,27,.12)"/><path d="${line}" fill="none" stroke="#10201b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" style="animation:draw 1.3s cubic-bezier(.65,0,.35,1) .45s forwards"/>
-    <circle cx="${e[0]}" cy="${e[1]}" r="3.2" fill="#fff" stroke="#10201b" stroke-width="2.2"/>`;
+  $('#gArc').setAttribute('stroke-dasharray', `${score} 100`);
+  $('#gArc').setAttribute('stroke', score >= 85 ? 'var(--ok)' : score >= 70 ? 'var(--med)' : 'var(--crit)');
+  $('#gNum').textContent = Math.round(score);
 }
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 function heatmap(d) {
@@ -162,7 +128,7 @@ function heatmap(d) {
   if (!$('#heat .cell')) {
     $('#heatLegend').innerHTML = `0 ${[0, 1, 2, 3, 4].map(l => `<i style="background:var(--heat-${l})"></i>`).join('')} ${max}`;
     $('#heat').innerHTML = '<span></span>' + DAYS.map(x => `<span class="hd">${x}</span>`).join('') +
-      d.heat.map((row, r) => `<span class="hl">${d.heat_rows[r]}</span>` + row.map((v, c) => `<i class="cell" data-r="${r}" data-c="${c}" style="animation-delay:${(.3 + (r * 7 + c) * .022).toFixed(2)}s"></i>`).join('')).join('') +
+      d.heat.map((row, r) => `<span class="hl">${d.heat_rows[r]}</span>` + row.map((v, c) => `<i class="cell" data-r="${r}" data-c="${c}"></i>`).join('')).join('') +
       '<div class="ctip hidden" id="heatTip"></div>';
     $('#heat').addEventListener('pointerover', e => {
       const c = e.target.closest('.cell'), tipEl = $('#heatTip');
@@ -180,23 +146,23 @@ function heatmap(d) {
 function donut(cats) {
   const top = cats.slice(0, 6), rest = cats.slice(6).reduce((s, c) => s + c.count, 0);
   const parts = rest ? [...top, {label: 'Other', count: rest}] : top, tot = parts.reduce((s, c) => s + c.count, 0) || 1;
-  const cols = ['var(--c1)', 'var(--c2)', 'var(--c3)', 'var(--c4)', 'var(--c5)', 'var(--t-lilac)', 'var(--line-2)'];
+  const cols = ['var(--c1)', 'var(--c2)', 'var(--c3)', 'var(--c4)', 'var(--c5)', 'var(--c6)', 'var(--c7)'];
   const key = parts.map(p => p.label + p.count).join();
   if ($('#donut').dataset.key === key) return;
   $('#donut').dataset.key = key;
   let a0 = -Math.PI / 2, paths = '';
-  const R = 80, r = 52, cx = 85, cy = 85, gap = .03;
+  const R = 80, r = 56, cx = 85, cy = 85, gap = .02;
   parts.forEach((p, i) => {
     const a1 = a0 + p.count / tot * Math.PI * 2, s = a0 + gap / 2, e = a1 - gap / 2, big = e - s > Math.PI ? 1 : 0;
     const P = (rad, a) => `${(cx + rad * Math.cos(a)).toFixed(2)} ${(cy + rad * Math.sin(a)).toFixed(2)}`;
     paths += `<path data-i="${i}" fill="${cols[i]}" d="M${P(R, s)} A${R} ${R} 0 ${big} 1 ${P(R, e)} L${P(r, e)} A${r} ${r} 0 ${big} 0 ${P(r, s)} Z"/>`;
     a0 = a1;
   });
-  $('#donut').innerHTML = `<div style="position:relative"><svg viewBox="0 0 170 170" class="dn" style="animation:spinin 1.1s cubic-bezier(.16,1,.3,1)">${paths}</svg>
-    <div style="position:absolute;inset:0;display:grid;place-items:center;text-align:center"><div><b style="font-size:26px;font-weight:600" id="dnN">${tot}</b><div class="muted" style="font-size:11.5px" id="dnL">reports</div></div></div></div>
+  $('#donut').innerHTML = `<div style="position:relative"><svg viewBox="0 0 170 170" class="dn">${paths}</svg>
+    <div style="position:absolute;inset:0;display:grid;place-items:center;text-align:center"><div><b style="font-size:22px;font-weight:600" id="dnN">${tot}</b><div class="muted" style="font-size:11.5px" id="dnL">reports</div></div></div></div>
     <div class="dl">${parts.map((p, i) => `<div data-i="${i}"><i style="background:${cols[i]}"></i><span>${esc(p.label)}</span><b>${Math.round(p.count / tot * 100)}%</b></div>`).join('')}</div>`;
   const focus = i => {
-    $$('#donut path').forEach(x => { x.classList.toggle('dim', i >= 0 && +x.dataset.i !== i); x.style.transform = +x.dataset.i === i ? 'scale(1.05)' : ''; });
+    $$('#donut path').forEach(x => { x.classList.toggle('dim', i >= 0 && +x.dataset.i !== i);  });
     $('#dnN').textContent = i >= 0 ? parts[i].count : tot; $('#dnL').textContent = i >= 0 ? parts[i].label : 'reports';
   };
   $('#donut').onpointerover = e => { const t = e.target.closest('[data-i]'); focus(t ? +t.dataset.i : -1); };
@@ -206,23 +172,18 @@ let first = true;
 function render(d) {
   const k = d.kpi;
   $('#simNow').textContent = (d.offset_hours >= 0 ? '+' : '') + d.offset_hours + ' h';
-  const upd = (id, v, o) => { const el = $(id); if (+el.dataset.v !== v) countUp(el, v, Object.assign({delay: first ? 450 : 0, dur: first ? 1300 : 700}, o)); };
+  const upd = (id, v, o) => { const el = $(id); if (+el.dataset.v !== v) countUp(el, v, o); };
   upd('#kOpen', k.open); upd('#kSla', k.sla); upd('#kOver', k.overdue); upd('#kRate', k.rating, {dec: 1});
   upd('#hAvg', k.avg_hours, {dec: 1}); upd('#hWeek', k.resolved_7d); upd('#hMerged', k.merged);
   const wd = d.week.prev ? (d.week.now - d.week.prev) / d.week.prev : 0;
-  $('#kOpenS').innerHTML = `<span class="delta ${wd > 0 ? 'down' : ''}">${wd >= 0 ? '▲' : '▼'} ${Math.abs(Math.round(wd * 100))}%</span> new reports vs last week`;
+  $('#kOpenS').innerHTML = `<span class="delta ${wd > 0 ? 'down' : ''}">${wd >= 0 ? '+' : '−'}${Math.abs(Math.round(wd * 100))}%</span> new reports vs last week`;
   $('#kOverS').textContent = `${k.level3} at level 3 · ${k.critical} critical open`;
   $('#kRateS').textContent = `from ${k.ratings} student ratings`;
-  const share = k.open ? Math.round(k.overdue / k.open * 100) : 0;
-  $('#kRing').setAttribute('stroke-dasharray', `${share} 100`); $('#kRingT').textContent = share + '%';
-  const last5 = d.trend.slice(-5).map(x => x.created), m5 = Math.max(1, ...last5);
-  $$('#kBars i').forEach((el, i) => setTimeout(() => el.style.transform = `translateY(${100 - last5[i] / m5 * 92}%)`, first ? 450 + i * 80 : 0));
-  if (first) $('#kSpark').innerHTML = spark(d.trend.map(x => x.resolved));
   if (first) $('#gauge').innerHTML = gaugeSVG();
   if (gaugeV !== d.health) {
     setGauge(d.health);
-    const notes = d.health >= 85 ? ['Campus is in great shape', 'Most problems are fixed on time and students are happy with the work.']
-      : d.health >= 70 ? ['Good, with a few delays', 'Some tickets are past their deadline. Check the escalations below.']
+    const notes = d.health >= 85 ? ['On track', 'Most problems are fixed on time and ratings are good.']
+      : d.health >= 70 ? ['Some delays', 'Several tickets are past their deadline. See escalations below.']
       : ['Needs attention', 'Many tickets are overdue. Escalate or reassign the oldest ones.'];
     $('#hTitle').textContent = notes[0]; $('#hText').textContent = notes[1];
   }
@@ -233,7 +194,7 @@ function render(d) {
   const labels = d.trend.map(x => new Date(x.day * 1000).toLocaleDateString([], {day: 'numeric', month: 'short'}));
   if (!charts.trend) {
     charts.trend = new Chart($('#trend'), {type: 'line', data: {labels, datasets: [
-      {label: 'Reported', data: [], borderColor: s1, backgroundColor: ctx => { const g = ctx.chart.ctx.createLinearGradient(0, 0, 0, 280); g.addColorStop(0, s1 + '44'); g.addColorStop(1, s1 + '00'); return g; }, fill: true, cubicInterpolationMode: 'monotone', borderWidth: 2, pointRadius: 0, pointHoverRadius: 5},
+      {label: 'Reported', data: [], borderColor: s1, backgroundColor: 'transparent', fill: false, cubicInterpolationMode: 'monotone', borderWidth: 2, pointRadius: 0, pointHoverRadius: 5},
       {label: 'Resolved', data: [], borderColor: s3, backgroundColor: 'transparent', cubicInterpolationMode: 'monotone', borderWidth: 2, pointRadius: 0, pointHoverRadius: 5}]},
       options: {maintainAspectRatio: false, interaction: {mode: 'index', intersect: false}, plugins: {legend: {display: false}, tooltip: tip()},
         scales: {x: {grid: {display: false}}, y: {beginAtZero: true, ticks: {precision: 0}, border: {display: false}}}}});
@@ -245,8 +206,8 @@ function render(d) {
 
   if (!charts.offices) {
     charts.offices = new Chart($('#offices'), {type: 'bar', data: {labels: [], datasets: [
-      {label: 'On time', data: [], backgroundColor: s1, borderRadius: 8, borderSkipped: false, barThickness: 16},
-      {label: 'Overdue', data: [], backgroundColor: crit, borderRadius: 8, borderSkipped: false, barThickness: 16}]},
+      {label: 'On time', data: [], backgroundColor: s1, borderRadius: 3, borderSkipped: false, barThickness: 14},
+      {label: 'Overdue', data: [], backgroundColor: crit, borderRadius: 3, borderSkipped: false, barThickness: 14}]},
       options: {indexAxis: 'y', maintainAspectRatio: false, plugins: {legend: {display: false}, tooltip: tip()},
         scales: {x: {stacked: true, beginAtZero: true, ticks: {precision: 0}, border: {display: false}}, y: {stacked: true, grid: {display: false}}}}});
   }
@@ -259,7 +220,7 @@ function render(d) {
   const hmax = d.hotspots.length ? d.hotspots[0].count : 1;
   $('#hot').innerHTML = d.hotspots.map((h, i) => `<div class="hot"><span class="r">${i + 1}</span><div><div class="row between"><b>${esc(h.name)}</b><span class="muted" style="font-size:12px">${h.count} reports</span></div><div class="b" style="width:${h.count / hmax * 100}%"></div></div>
      <a class="btn sm ghost" href="/map?b=${h.building}" title="Show on map">${icon('map', 'sm')}</a></div>`).join('') +
-    `<div class="note" style="margin-top:10px">Counts every student report (including merged “me too” reports) per building with a hash map, then keeps the 5 largest with a size-5 min-heap.</div>`;
+    `<div class="note dsa-only" style="margin-top:10px">Counts every student report (including merged “me too” reports) per building with a hash map, then keeps the 5 largest with a size-5 min-heap.</div>`;
 
   $('#esc').innerHTML = `<thead><tr><th>Ticket</th><th>Problem</th><th>Office</th><th>Level</th><th>Deadline</th><th></th></tr></thead><tbody>` +
     (d.escalations.length ? d.escalations.map(t => `<tr class="click" onclick="location='/tickets/${t.id}'"><td><span class="tid">${t.id}</span></td>
@@ -274,17 +235,17 @@ function render(d) {
   $('#sev').innerHTML = `<div class="sevbar">${d.severity.map(s => `<i style="width:${s.count / tot * 100}%;background:${sc[s.label]}" title="${s.label}: ${s.count}"></i>`).join('')}</div>
     <div class="legend-row" style="flex-wrap:wrap">${d.severity.map(s => `<span><i style="background:${sc[s.label]}"></i>${s.label} <b>${s.count}</b></span>`).join('')}</div>`;
   $('#urgent').innerHTML = d.urgent.map(t => `<a href="/tickets/${t.id}" class="row between" style="padding:7px 0;border-bottom:1px solid var(--border)">
-    <span><span class="tid">${t.id}</span> ${esc(t.category_label)} <span class="muted">· ${esc(t.building_name)}</span></span><b>${t.priority}</b></a>`).join('');
+    <span><span class="tid">${t.id}</span> ${esc(t.category_label)} <span class="muted">· ${esc(t.building_name)}</span></span>${sevBadge(t.severity)}</a>`).join('');
   $('#feed').innerHTML = d.activity.map(a => `<div class="a k-${a.kind}"><div><span class="tid">${a.ticket_id}</span> ${esc(a.note)}<div class="faint" style="font-size:11px">${esc(a.actor_name)} · ${ago(a.created_at)}</div></div></div>`).join('');
 }
 async function load() { try { render(await api('/api/dashboard')); } catch (e) { console.error(e); } }
 async function esc1(id) { try { await api(`/api/tickets/${id}/escalate`, {}); toast('Escalated', `${id} moved up one level.`, 'warn'); load(); } catch (e) { toast('Not possible', e.message, 'danger'); } }
 $$('[data-warp]').forEach(b => b.onclick = async () => {
   const r = await api('/api/time-warp', {hours: +b.dataset.warp});
-  toast(`Clock +${b.dataset.warp} h`, r.escalated.length ? `${r.escalated.length} ticket(s) escalated: ${r.escalated.slice(0, 5).join(', ')}` : 'No deadlines passed.', r.escalated.length ? 'danger' : 'info');
+  toast(`Clock moved forward ${b.dataset.warp} h`, r.escalated.length ? `${r.escalated.length} ticket(s) escalated: ${r.escalated.slice(0, 5).join(', ')}` : 'No deadlines passed.', r.escalated.length ? 'danger' : 'info');
   load(); pollNotifications();
 });
-$('#warpReset').onclick = async () => { await api('/api/time-reset', {}); toast('Back to real time', 'Simulation offset cleared.', 'info'); load(); pollNotifications(); };
+$('#warpReset').onclick = async () => { await api('/api/time-reset', {}); toast('Clock reset', 'Back to real time.', 'info'); load(); pollNotifications(); };
 chartDefaults();
 document.addEventListener('cp:theme', () => { Object.values(charts).forEach(c => c.destroy()); charts = {}; chartDefaults(); $('#donut').dataset.key = ''; load(); });
 load();

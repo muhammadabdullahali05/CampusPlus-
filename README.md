@@ -57,13 +57,11 @@ The login page has one-click buttons for the main accounts.
 
 ### Design
 
-The front end is a glass-style dashboard themed on the campus: a slowly drifting colour mesh behind frosted glass cards, a floating **dock** on the left (pages, search, light/dark, colour palette, notifications), sliding pill tabs, and headings that rise in letter by letter.
+A plain, readable university web app: one top navigation bar, flat cards on a dark neutral background (a light theme is one click away in the header), Inter for text and monospace only for ticket IDs such as `CP-1120`.
 
-- **Live campus blueprint**: the greeting banner and the sign-in screen show the real NUTECH map as a blueprint, with Dijkstra walking routes drawn across it.
-- **Four colour palettes** (Campus green, Ocean, Dusk, Mono), each in light and dark. Pick one from the palette button in the dock; the choice is remembered.
-- **Monitor dashboard**: a *campus health* gauge (SLA, overdue share and ratings combined into a score out of 100), a weekday × time-of-day heatmap of when problems are reported, a category donut, mini charts inside the KPI tiles, and numbers that count up.
-- **Live counter** of open issues in the page header, updated every few seconds.
-- **Your own campus photos**: drop `.jpg` or `.png` files into `static/img/campus/` and they appear with no rebuild. `hero.jpg` goes behind the student greeting; every other photo becomes a crossfading slideshow on the sign-in screen. See `static/img/campus/README.txt`.
+- **Show data structures**: open the account menu (your name, top right) and switch it on. Every page then shows which data structure powers each part (heap, Dijkstra, hash map, linked list, stack), the priority score, and extra panels such as the staff queue drawn as a max-heap. It stays off for normal use and is remembered per browser. Use it during the viva.
+- **Monitor dashboard**: campus health score (SLA, overdue share and ratings combined, out of 100), a weekday × time-of-day heatmap of when problems are reported, reports by category, escalations and office workload.
+- **Your own campus photos**: drop `.jpg` or `.png` files into `static/img/campus/` and they appear with no rebuild. Every photo except `hero.jpg` becomes a slideshow on the sign-in screen. See `static/img/campus/README.txt`.
 
 ### Campus Guide (real NUTECH map)
 
@@ -118,7 +116,7 @@ CampusPulse/
 │   └── auth.hpp         SHA-256, HMAC and PBKDF2 password hashing
 ├── tests/               GoogleTest suite
 ├── templates/           HTML pages (inja templates)
-├── static/              CSS, JavaScript, Chart.js, Inter and Urbanist fonts, icons, img/campus/ for your photos
+├── static/              CSS, JavaScript, Chart.js, Inter font, icons, img/campus/ for your photos
 ├── third_party/         Crow, Asio, inja, nlohmann/json, SQLite, GoogleTest (bundled, no downloads)
 ├── bin/CampusPulse.exe  ready-made Windows build
 ├── CMakeLists.txt       build for Windows, Linux and macOS
@@ -132,4 +130,4 @@ SQLite is the permanent store. On start-up every ticket is loaded into the in-me
 
 **Tech stack:** C++17 · Crow (HTTP server) · SQLite · inja templates · nlohmann/json · GoogleTest · CMake · HTML, CSS and JavaScript front end with Chart.js.
 
-**Third-party code (bundled, works offline):** Crow (BSD-3), Asio (Boost licence), inja (MIT), nlohmann/json (MIT), SQLite (public domain), GoogleTest (BSD-3), Chart.js 4.4.1 (MIT), Inter and Urbanist fonts (SIL OFL), Lucide icons (ISC). The glass dashboard look was inspired by the open “Corbel” sales dashboard design by Code and Chill; all CampusPulse code and styles were written for this project. Campus geometry © OpenStreetMap contributors (ODbL).
+**Third-party code (bundled, works offline):** Crow (BSD-3), Asio (Boost licence), inja (MIT), nlohmann/json (MIT), SQLite (public domain), GoogleTest (BSD-3), Chart.js 4.4.1 (MIT), Inter font (SIL OFL), Lucide icons (ISC). Campus geometry © OpenStreetMap contributors (ODbL).

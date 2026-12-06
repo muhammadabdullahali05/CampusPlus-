@@ -5,96 +5,90 @@
 <title>Sign in · CampusPulse NUTECH</title>
 <link rel="icon" href="/static/img/nutech_logo.png">
 <link rel="stylesheet" href="/static/css/app.css">
-<link rel="stylesheet" href="/static/css/pulse.css">
-<script>try{var d=document.documentElement,t=localStorage.getItem('cp-theme'),p=localStorage.getItem('cp-palette');if(t)d.dataset.theme=t;d.dataset.palette=p||'campus'}catch(e){}</script>
+<link rel="stylesheet" href="/static/css/ui.css">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('cp-theme')||'dark'}catch(e){document.documentElement.dataset.theme='dark'}</script>
 <style>
-  .auth{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(380px,.85fr);gap:18px;padding:18px;max-width:1500px;margin:0 auto}
-  .auth-l{position:relative;overflow:hidden;border-radius:30px;padding:40px 44px;display:flex;flex-direction:column;color:#f2f7f5;min-height:640px;
-    background:radial-gradient(110% 120% at 100% 0%,color-mix(in srgb,var(--brand-2) 38%,transparent),transparent 55%),linear-gradient(150deg,var(--ocean),color-mix(in srgb,var(--ocean) 55%,#000));
-    box-shadow:var(--pop);animation:land 1s cubic-bezier(.16,1,.3,1) both}
-  .auth-l .photo{position:absolute;inset:0;border-radius:0;background:transparent;z-index:0}
-  .auth-l .photo.has-photo::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,color-mix(in srgb,var(--ocean) 55%,transparent),color-mix(in srgb,var(--ocean) 92%,#000) 78%)}
-  .auth-l .photo.has-photo~.login-map{opacity:.35}
+  .auth{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(400px,.85fr)}
+  .auth-l{position:relative;overflow:hidden;background:var(--surface);border-right:1px solid var(--border);padding:40px 48px;display:flex;flex-direction:column}
+  .auth-l .photo{position:absolute;inset:0;z-index:0}
+  .auth-l .photo.has-photo::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,color-mix(in srgb,var(--surface) 35%,transparent),var(--surface) 82%)}
+  .auth-l .photo.has-photo~.login-map{opacity:.25}
   .auth-l>*:not(.photo):not(.login-map){position:relative;z-index:2}
-  .login-map{position:absolute!important;z-index:1;left:50%;top:44%;width:118%;height:auto;transform:translate(-50%,-50%) rotate(-8deg);border-radius:0;pointer-events:none;
-    -webkit-mask-image:radial-gradient(70% 70% at 50% 45%,#000 40%,transparent 80%);mask-image:radial-gradient(70% 70% at 50% 45%,#000 40%,transparent 80%);opacity:.9;
-    --map-bg:transparent;--map-grid:transparent;--map-campus:rgba(255,255,255,.045);--map-wall:rgba(255,255,255,.3);--map-lawn:rgba(143,227,196,.13);--map-lawn-2:rgba(143,227,196,.2);--map-tree:rgba(143,227,196,.3);
-    --map-ground:rgba(255,255,255,.05);--map-road:rgba(255,255,255,.2);--map-road-b:transparent;--map-out:rgba(255,255,255,.1);--map-out-b:transparent;
-    --map-edge:rgba(255,255,255,.22);--map-node:rgba(255,255,255,.1);--map-node-b:rgba(255,255,255,.38);--map-text:rgba(255,255,255,.62);--map-halo:transparent}
+  .login-map{position:absolute!important;z-index:1;left:50%;top:40%;width:112%;height:auto;transform:translate(-50%,-50%);border-radius:0;pointer-events:none;opacity:.55;
+    -webkit-mask-image:radial-gradient(65% 65% at 50% 45%,#000 35%,transparent 78%);mask-image:radial-gradient(65% 65% at 50% 45%,#000 35%,transparent 78%);--map-grid:transparent;--map-bg:transparent}
   .login-map .m-t,.login-map .bm-north,.login-map .bm-scale,.login-map .bm-houses,.login-map .bm-plabel{display:none}
-  .login-map .m-b rect{filter:none}.login-map .m-b.crit rect{stroke:rgba(255,255,255,.4);stroke-dasharray:none}
-  .login-map .m-b text{font-size:9px;font-weight:600}
-  .login-map .m-route{stroke:#8fe3c4;stroke-width:5;stroke-dasharray:8 7;animation:flow .9s linear infinite}
-  .login-map .m-b.onpath rect{fill:rgba(143,227,196,.4);stroke:#8fe3c4}.login-map .m-b.src rect,.login-map .m-b.dst rect{fill:#8fe3c4;stroke:#fff}
-  .lg-top{display:flex;align-items:center;gap:14px}
-  .lg-top img{width:52px;height:52px;border-radius:50%;box-shadow:0 0 0 3px rgba(255,255,255,.12)}
-  .lg-top b{display:block;font-size:15px}.lg-top small{color:rgba(242,247,245,.7);font-size:12.5px}
-  .lg-live{margin-left:auto;display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 14px;border-radius:999px;background:rgba(255,255,255,.1);backdrop-filter:blur(8px);font-size:12.5px;font-weight:600}
-  .lg-live .ping{color:#8fe3c4}
-  .auth-l h1{font-size:clamp(38px,4vw,60px);line-height:1.02;font-weight:600;letter-spacing:-.04em;margin-top:auto;max-width:640px}
-  .auth-l h1 em{font-style:normal;color:#8fe3c4}
-  .auth-l p.lead{color:rgba(242,247,245,.78);max-width:540px;font-size:15.5px;margin:16px 0 22px}
-  .chips{display:flex;flex-wrap:wrap;gap:7px;max-width:620px}
-  .chips span{font-family:var(--mono);font-size:11.5px;padding:5px 11px;border-radius:99px;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);color:#d6f5ea;backdrop-filter:blur(6px)}
-  .lg-foot{margin-top:28px;font-size:12px;color:rgba(242,247,245,.6)}
-  .auth-r{display:grid;place-items:center;padding:18px}
-  .box{width:min(440px,100%);padding:34px;border-radius:30px;background:var(--glass);box-shadow:inset 0 0 0 1px var(--rim),var(--pshadow);animation:land 1s cubic-bezier(.16,1,.3,1) both .12s}
-  .box .bm{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;background:var(--pill);color:var(--on-pill);margin-bottom:18px}
-  .box .bm svg{width:26px;height:26px}
-  .box h2{font-size:30px;font-weight:600;letter-spacing:-.03em}
-  .box .sub{color:var(--ink-m);margin:6px 0 22px}
+  .login-map .m-b rect{filter:none}
+  .login-map .m-route{stroke:var(--brand);stroke-width:4;filter:none;stroke-dasharray:none;animation:none}
+  .login-map .m-b.onpath rect,.login-map .m-b.src rect,.login-map .m-b.dst rect{fill:var(--brand-soft);stroke:var(--brand)}
+  .lg-top{display:flex;align-items:center;gap:12px}
+  .lg-top img{width:40px;height:40px;border-radius:50%}
+  .lg-top b{display:block;font-size:14.5px;font-weight:600}.lg-top small{color:var(--muted);font-size:12.5px}
+  .lg-copy{margin-top:auto;max-width:560px}
+  .lg-copy h1{font-size:30px;line-height:1.2;font-weight:650;letter-spacing:-.015em;margin:0}
+  .lg-copy p{color:var(--text-2);font-size:14.5px;margin:12px 0 0}
+  .lg-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--border);border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-top:24px;max-width:560px}
+  .lg-facts div{background:var(--surface);padding:12px 14px}
+  .lg-facts b{display:block;font-size:13px;font-weight:600}.lg-facts small{color:var(--muted);font-size:12px}
+  .lg-foot{margin-top:24px;font-size:12px;color:var(--faint)}
+  .auth-r{display:grid;place-items:center;padding:32px 24px;position:relative}
+  .box{width:min(380px,100%)}
+  .box h2{font-size:22px;font-weight:650;letter-spacing:-.01em}
+  .box .sub{color:var(--muted);margin:4px 0 22px;font-size:13.5px}
   .field{margin-bottom:14px}
-  .demo{margin-top:24px}
-  .demo h4{font-size:11.5px;text-transform:uppercase;letter-spacing:.12em;color:var(--ink-m);margin:0 0 10px;display:flex;align-items:center;gap:8px}
-  .demo-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
-  .demo button{display:flex;align-items:center;gap:10px;text-align:left;padding:10px 12px;border-radius:16px;border:0;cursor:pointer;font:inherit;color:#10201b;transition:transform .35s cubic-bezier(.22,1,.36,1)}
-  .demo button:hover{transform:translateY(-2px)}
-  .demo button .r{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.6)}
-  .demo button b{font-size:13px;display:block}.demo button small{font-size:11.5px;color:rgba(16,32,27,.7)}
-  .lg-tools{position:fixed;right:22px;top:22px;display:flex;gap:6px;z-index:5}
-  .lg-tools button{width:42px;height:42px;border-radius:50%;border:0;display:grid;place-items:center;background:var(--glass-2);box-shadow:inset 0 0 0 1px var(--rim);color:var(--ink);cursor:pointer}
-  @media(max-width:980px){.auth{grid-template-columns:1fr}.auth-l{min-height:420px}}
+  .demo{margin-top:28px;border-top:1px solid var(--border);padding-top:18px}
+  .demo h4{font-size:12.5px;font-weight:600;color:var(--muted);margin:0 0 8px}
+  .demo-list{border:1px solid var(--border);border-radius:8px;overflow:hidden}
+  .demo button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 12px;border:0;border-bottom:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;font-size:13px;cursor:pointer}
+  .demo button:last-child{border-bottom:0}
+  .demo button:hover{background:var(--surface-2)}
+  .demo button .ic{color:var(--faint);width:16px;height:16px}
+  .demo button small{margin-left:auto;color:var(--muted);font-size:12px}
+  .lg-tools{position:absolute;right:20px;top:20px}
+  @media(max-width:980px){.auth{grid-template-columns:1fr}.auth-l{min-height:360px;border-right:0;border-bottom:1px solid var(--border);padding:28px 24px}.lg-facts{grid-template-columns:1fr}}
 </style>
 </head>
 <body class="login">
 {% include "_icons.html" %}
-<div class="mesh" aria-hidden="true"><i></i><i></i><i></i></div>
-<div class="lg-tools"><button id="tTheme" title="Light / dark"><svg class="ic"><use href="#i-moon"/></svg></button></div>
 <div class="auth">
   <section class="auth-l">
     <div class="photo" data-photos="*"></div>
     {% include "_campus_svg.html" %}
     <div class="lg-top"><img src="/static/img/nutech_logo.png" alt="NUTECH">
-      <div><b>National University of Technology</b><small>IJP Road, Islamabad</small></div>
-      <span class="lg-live"><span class="ping"></span>Campus live</span></div>
-    <h1>Every campus problem, <em>owned</em>, prioritised and fixed on time.</h1>
-    <p class="lead">Report a broken light in under a minute. CampusPulse sends it to the nearest repair team, ranks it by urgency, and escalates it to senior faculty if the deadline is missed. Find any place on campus with walking directions.</p>
-    <div class="chips"><span>HashMap</span><span>Max-Heap</span><span>Min-Heap</span><span>Dijkstra</span><span>Trie</span><span>Queue</span><span>Stack</span><span>Linked List</span><span>Merge Sort</span><span>Binary Search</span><span>C++17</span></div>
+      <div><b>National University of Technology</b><small>IJP Road, Islamabad</small></div></div>
+    <div class="lg-copy">
+      <h1>CampusPulse</h1>
+      <p>Report campus maintenance problems, follow them until they are fixed, and find your way around the NUTECH campus.</p>
+      <div class="lg-facts">
+        <div><b>Report</b><small>Lights, water, Wi-Fi, furniture and more</small></div>
+        <div><b>Track</b><small>Status and deadline for every ticket</small></div>
+        <div><b>Navigate</b><small>Walking directions across campus</small></div>
+      </div>
+    </div>
     <div class="lg-foot">DSA Project · Muhammad Abdullah Ali (F25609048) · Abdullah Faheem Qasim (F25609030) · Instructor: Ma'am Tabinda</div>
   </section>
   <section class="auth-r">
+    <div class="lg-tools"><button class="iconbtn" id="tTheme" type="button" title="Switch light / dark theme" aria-label="Switch theme"><svg class="ic"><use href="#i-sun"/></svg></button></div>
     <div class="box">
-      <div class="bm"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 17h6l3-8 5 15 4-11 2 4h6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-      <h2>Welcome to CampusPulse</h2>
-      <div class="sub">Sign in with your university account.</div>
+      <h2>Sign in</h2>
+      <div class="sub">Use your university account.</div>
       {% if length(flash) > 0 %}<div class="flash">{{ flash }}</div>{% endif %}
       <form method="post" id="f">
         <input type="hidden" name="csrf" value="{{ csrf }}">
-        <div class="field"><label class="lbl">Username</label><input class="input" name="username" id="u" autocomplete="username" required autofocus></div>
-        <div class="field"><label class="lbl">Password</label><input class="input" type="password" name="password" id="p" autocomplete="current-password" required></div>
-        <button class="btn primary lg" style="width:100%;justify-content:center">Sign in <svg class="ic sm"><use href="#i-arrow-right"/></svg></button>
+        <div class="field"><label class="lbl" for="u">Username</label><input class="input" name="username" id="u" autocomplete="username" required autofocus></div>
+        <div class="field"><label class="lbl" for="p">Password</label><input class="input" type="password" name="password" id="p" autocomplete="current-password" required></div>
+        <button class="btn primary lg" style="width:100%;justify-content:center">Sign in</button>
       </form>
       <div class="demo">
-        <h4><svg class="ic sm"><use href="#i-play"/></svg> One-click demo accounts</h4>
-        <div class="demo-grid">
-          <button data-u="ali" style="background:var(--t-mint)"><span class="r"><svg class="ic"><use href="#i-graduation-cap"/></svg></span><div><b>Abdullah Ali</b><small>Student</small></div></button>
-          <button data-u="faheem" style="background:var(--t-sky)"><span class="r"><svg class="ic"><use href="#i-graduation-cap"/></svg></span><div><b>Faheem Qasim</b><small>Student</small></div></button>
-          <button data-u="maintenance" style="background:var(--t-sand)"><span class="r"><svg class="ic"><use href="#i-wrench"/></svg></span><div><b>Maintenance</b><small>Office staff</small></div></button>
-          <button data-u="electrical" style="background:var(--t-lemon)"><span class="r"><svg class="ic"><use href="#i-zap"/></svg></span><div><b>Electrical</b><small>Office staff</small></div></button>
-          <button data-u="it" style="background:var(--t-lilac)"><span class="r"><svg class="ic"><use href="#i-wifi"/></svg></span><div><b>IT Services</b><small>Office staff</small></div></button>
-          <button data-u="monitor" style="background:var(--t-coral)"><span class="r"><svg class="ic"><use href="#i-gauge"/></svg></span><div><b>Dr. Imran Haider</b><small>Faculty monitor</small></div></button>
+        <h4>Demo accounts (password <span class="kbd">demo123</span>)</h4>
+        <div class="demo-list">
+          <button data-u="ali"><svg class="ic"><use href="#i-graduation-cap"/></svg>Muhammad Abdullah Ali<small>Student</small></button>
+          <button data-u="faheem"><svg class="ic"><use href="#i-graduation-cap"/></svg>Abdullah Faheem Qasim<small>Student</small></button>
+          <button data-u="maintenance"><svg class="ic"><use href="#i-wrench"/></svg>Maintenance office<small>Staff</small></button>
+          <button data-u="electrical"><svg class="ic"><use href="#i-zap"/></svg>Electrical office<small>Staff</small></button>
+          <button data-u="it"><svg class="ic"><use href="#i-wifi"/></svg>IT Services<small>Staff</small></button>
+          <button data-u="monitor"><svg class="ic"><use href="#i-gauge"/></svg>Dr. Imran Haider<small>Faculty monitor</small></button>
         </div>
-        <div class="muted" style="font-size:12px;margin-top:10px">Other staff: housekeeping, security, hostel · password <span class="kbd">demo123</span></div>
+        <div class="muted" style="font-size:12px;margin-top:8px">Other staff accounts: housekeeping, security, hostel.</div>
       </div>
     </div>
   </section>
@@ -104,15 +98,12 @@ document.querySelectorAll('.demo button').forEach(b => b.onclick = () => {
   document.getElementById('u').value = b.dataset.u; document.getElementById('p').value = 'demo123'; document.getElementById('f').submit();
 });
 (function () {
-  const d = document.documentElement, btn = document.getElementById('tTheme'), set = () => btn.querySelector('use').setAttribute('href', d.dataset.theme === 'dark' ? '#i-sun' : '#i-moon');
+  const d = document.documentElement, btn = document.getElementById('tTheme'), set = () => btn.querySelector('use').setAttribute('href', d.dataset.theme === 'light' ? '#i-moon' : '#i-sun');
   set();
-  btn.onclick = () => { d.dataset.theme = d.dataset.theme === 'dark' ? 'light' : 'dark'; try { localStorage.setItem('cp-theme', d.dataset.theme); } catch (e) {} set(); };
-  /* campus photos, if any were added to static/img/campus/ */
+  btn.onclick = () => { d.dataset.theme = d.dataset.theme === 'light' ? 'dark' : 'light'; try { localStorage.setItem('cp-theme', d.dataset.theme); } catch (e) {} set(); };
   document.querySelectorAll('.photo[data-photos]').forEach(box => {
-    const want = box.dataset.photos.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
     fetch('/api/campus-photos').then(r => r.ok ? r.json() : []).then(have => {
-      /* "*" means every photo except the banner one */
-      const files = want[0] === '*' ? have.filter(f => !/^hero\./i.test(f)) : have.filter(f => want.includes(f.toLowerCase()));
+      const files = have.filter(f => !/^hero\./i.test(f));
       if (!files.length) return;
       const imgs = files.map((f, i) => { const img = new Image(); img.src = '/static/img/campus/' + encodeURIComponent(f); img.alt = 'NUTECH campus'; img.className = i ? 'off' : ''; return img; });
       box.classList.add('has-photo');

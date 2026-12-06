@@ -5,7 +5,7 @@
 {% block head %}
 <style>
   .tk{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;align-items:start}
-  .facts{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--border);border-radius:12px;overflow:hidden;border:1px solid var(--border)}
+  .facts{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--border);border-radius:8px;overflow:hidden;border:1px solid var(--border)}
   .facts div{background:var(--surface);padding:12px 14px}
   .facts small{display:block;color:var(--muted);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
   .facts b{font-size:14px}
@@ -25,7 +25,7 @@
         <span class="badge sev-{{ t.severity }}"><span class="d"></span>{{ t.severity_label }}</span>
         <span class="badge st-{{ t.status_class }}">{{ t.status }}</span>
         {% if t.level > 1 %}<span class="badge {% if t.level == 3 %}lvl{% else %}lvl-2{% endif %}"><svg class="ic sm"><use href="#i-flame"/></svg> Escalated · {{ t.level_label }}</span>{% endif %}
-        {% if t.overdue %}<span class="badge sev-4 pulse">Overdue</span>{% endif %}
+        {% if t.overdue %}<span class="badge sev-4">Overdue</span>{% endif %}
         {% if t.anonymous %}<span class="tag"><svg class="ic sm"><use href="#i-eye-off"/></svg> Anonymous</span>{% endif %}
         <span class="tag"><svg class="ic sm"><use href="#i-users"/></svg> {{ t.reports }} student{% if t.reports > 1 %}s{% endif %}</span>
       </div>
@@ -45,7 +45,7 @@
     </div></div>
 
     <div class="card">
-      <div class="card-h"><h3>Timeline</h3><span class="sub">a doubly linked list: each event points to the next</span><span class="right dsa-chip">append O(1)</span></div>
+      <div class="card-h"><h3>History</h3><span class="right dsa-chip">Doubly linked list · append O(1)</span></div>
       <div class="card-b"><div class="tl">
         {% for e in t.timeline %}
         <div class="e k-{{ e.kind }}">
@@ -94,7 +94,7 @@
           <button class="btn" id="btnReopen"><svg class="ic sm"><use href="#i-rotate-ccw"/></svg> No, reopen ticket</button>
         {% else if t.is_open and not t.is_reporter %}
           <button class="btn primary" id="btnMeToo"><svg class="ic sm"><use href="#i-thumbs-up"/></svg> I have this problem too</button>
-          <div class="muted" style="font-size:12px">Adds your voice and raises the ticket's priority (heap update-key, O(log n)).</div>
+          <div class="muted" style="font-size:12px">Adds you to the list of students affected by this problem. <span class="dsa-chip">heap update-key O(log n)</span></div>
         {% else if t.status == "Closed" %}
           <div>Closed · rated <b>{{ t.rating }}/5</b>{% if t.feedback %} · “{{ t.feedback }}”{% endif %}</div>
         {% else %}

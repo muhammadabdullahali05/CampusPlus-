@@ -2,14 +2,18 @@
 {% block title %}Work Queue{% endblock %}
 {% block crumb %}{{ me.office }} office{% endblock %}
 {% block heading %}Work Queue{% endblock %}
+{% block greeting %}<div class="greet">Signed in as {{ me.name }}</div>{% endblock %}
 {% block head %}
 <style>
   .sq{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:18px;align-items:start}
   .qrow{display:grid;grid-template-columns:34px 44px 1fr auto;gap:12px;align-items:center;padding:13px 16px;border-bottom:1px solid var(--border)}
   .qrow:hover{background:var(--surface-2)}
-  .rank{font-family:var(--mono);font-weight:800;color:var(--faint);font-size:13px;text-align:center}
-  .qrow.first{background:linear-gradient(90deg,color-mix(in srgb,var(--crit-soft) 80%,transparent),transparent 70%)}
+  .rank{font-family:var(--mono);font-weight:600;color:var(--faint);font-size:12.5px;text-align:center}
+  .qrow{grid-template-columns:30px 36px minmax(0,1fr) auto}
+  .qrow.first{box-shadow:inset 3px 0 0 var(--crit)}
   .qrow.first .rank{color:var(--crit)}
+  .qmeta{font-size:12.5px;color:var(--muted);margin-top:2px;display:flex;gap:4px 12px;flex-wrap:wrap}
+  .qmeta span{display:inline-flex;gap:4px;align-items:center}.qmeta .ic{width:14px;height:14px;color:var(--faint)}
   .qa{display:flex;gap:6px;align-items:center}
   .heap-svg{width:100%;height:auto}
   .heap-svg circle{stroke-width:2}
@@ -18,9 +22,8 @@
   .arr{display:flex;gap:3px;flex-wrap:wrap;margin-top:10px}
   .arr span{font-family:var(--mono);font-size:11px;padding:3px 6px;border-radius:6px;background:var(--surface-3);position:relative}
   .arr span:first-child{background:var(--crit);color:#fff}
-  .undo-item{display:flex;justify-content:space-between;font-size:12.5px;padding:8px 10px;border-radius:9px;background:var(--surface-2);border:1px solid var(--border);margin-bottom:6px}
-  .undo-item:first-child{border-color:var(--med);background:var(--med-soft)}
-  .next-btn{width:100%;justify-content:center;padding:16px;font-size:15px;border-radius:14px}
+  .undo-item{display:flex;justify-content:space-between;font-size:12.5px;padding:7px 10px;border-radius:6px;background:var(--surface-2);border:1px solid var(--border);margin-bottom:6px}
+  .next-btn{width:100%;justify-content:center}
   @media(max-width:1100px){.sq{grid-template-columns:1fr}}
 </style>
 {% endblock %}
@@ -28,18 +31,18 @@
 <div class="grid g4" id="kpis"></div>
 <div class="sq" style="margin-top:18px">
   <div class="card">
-    <div class="card-h"><h3>Priority queue</h3><span class="sub">most urgent first · served from the top of a max-heap</span>
-      <span class="right"><span class="dsa-chip">popMax O(log n)</span></span></div>
-    <div class="card-b" style="padding:12px 0 0"><div id="queue"></div></div>
+    <div class="card-h bar"><h3>Queue</h3><span class="sub">Most urgent first</span>
+      <span class="right"><span class="dsa-chip">Max-Heap · popMax O(log n)</span></span></div>
+    <div id="queue"></div>
   </div>
   <div class="stack">
-    <button class="btn primary next-btn" id="takeNext"><svg class="ic"><use href="#i-zap"/></svg> Take the most urgent ticket</button>
-    <div class="card">
-      <div class="card-h"><h3>Your heap, live</h3><span class="sub">parent ≥ children</span></div>
+    <button class="btn primary lg next-btn" id="takeNext"><svg class="ic sm"><use href="#i-arrow-right"/></svg> Take next ticket</button>
+    <div class="card dsa-only">
+      <div class="card-h"><h3>Queue as a max-heap</h3><span class="sub">parent ≥ children</span></div>
       <div class="card-b"><svg class="heap-svg" id="heapSvg" viewBox="0 0 460 210"></svg><div class="arr" id="heapArr"></div></div>
     </div>
     <div class="card">
-      <div class="card-h"><h3>Undo stack</h3><span class="sub">last change is undone first (LIFO)</span>
+      <div class="card-h"><h3>Recent changes</h3><span class="sub">Undo reverts the latest first</span><span class="dsa-chip">Stack</span>
         <span class="right"><button class="btn sm" id="undoBtn"><svg class="ic sm"><use href="#i-undo-2"/></svg> Undo</button></span></div>
       <div class="card-b" id="undo"></div>
     </div>
@@ -58,12 +61,12 @@ async function load() {
   const d = await api('/api/staff/queue');
   const q = d.queue;
   const over = q.filter(t => t.overdue).length, crit = q.filter(t => t.severity === 4).length;
-  const avg = q.length ? (q.reduce((s, t) => s + t.priority, 0) / q.length).toFixed(1) : '0';
+  const prog = q.filter(t => t.status === 'In Progress').length;
   $('#kpis').innerHTML = `
-    <div class="card kpi t-sky"><div class="k-l">In queue</div><div class="k-v">${q.length}</div><div class="k-s">open tickets for ${esc(ME.office)}</div><div class="k-i tone-brand">${icon('inbox')}</div></div>
-    <div class="card kpi t-coral"><div class="k-l">Critical</div><div class="k-v">${crit}</div><div class="k-s">4-hour deadline</div><div class="k-i tone-crit">${icon('triangle-alert')}</div></div>
-    <div class="card kpi t-lemon"><div class="k-l">Overdue</div><div class="k-v">${over}</div><div class="k-s">escalating to your head of office</div><div class="k-i tone-high">${icon('flame')}</div></div>
-    <div class="card kpi t-lilac"><div class="k-l">Average priority</div><div class="k-v">${avg}</div><div class="k-s">P = 10S + 3R + H/2 + 5C</div><div class="k-i tone-violet">${icon('gauge')}</div></div>`;
+    <div class="card kpi acc-info"><div class="k-l">Open tickets</div><div class="k-v">${q.length}</div><div class="k-s">${esc(ME.office)}</div></div>
+    <div class="card kpi acc-crit"><div class="k-l">Critical</div><div class="k-v">${crit}</div><div class="k-s">4-hour deadline</div></div>
+    <div class="card kpi acc-high"><div class="k-l">Overdue</div><div class="k-v">${over}</div><div class="k-s">Escalated to head of office</div></div>
+    <div class="card kpi acc-med"><div class="k-l">In progress</div><div class="k-v">${prog}</div><div class="k-s">Being worked on</div></div>`;
   const sig = JSON.stringify(q.map(t => [t.id, t.status, t.priority]));
   if (sig !== lastSig) {
     lastSig = sig;
@@ -72,17 +75,18 @@ async function load() {
         <div class="rank">#${i + 1}</div>
         <div class="cat-ic">${icon(t.icon)}</div>
         <a href="/tickets/${t.id}" style="min-width:0">
-          <div class="row wrap" style="gap:7px;font-weight:650"><span class="tid">${t.id}</span>${esc(t.category_label)} ${sevBadge(t.severity)} ${stBadge(t.status)} ${lvlBadge(t.level)}</div>
-          <div class="muted" style="font-size:12.5px;margin-top:2px">${esc(t.location)} · ${icon('users', 'sm')} ${t.reports} · ${esc(t.team_name)} ${t.team_distance} m ·
-            ${icon('timer', 'sm')} <span class="countdown" data-due="${t.due_at}">${dur(t.due_at - nowS())}</span></div>
+          <div class="row wrap" style="gap:7px;font-weight:600"><span class="tid">${t.id}</span>${esc(t.category_label)} ${sevBadge(t.severity)} ${stBadge(t.status)} ${lvlBadge(t.level)}</div>
+          <div class="qmeta"><span>${icon('map-pin', 'sm')} ${esc(t.location)}</span><span>${icon('wrench', 'sm')} ${esc(t.team_name)}, ${t.team_distance} m</span>
+            <span title="Students who reported this">${icon('thumbs-up', 'sm')} ${t.reports}</span>
+            <span title="Time left before the deadline">${icon('timer', 'sm')} <span class="countdown" data-due="${t.due_at}">${dur(t.due_at - nowS())}</span></span>
+            <span class="dsa-only" style="font-family:var(--mono)">P = ${t.priority}</span></div>
         </a>
-        <div class="qa"><div class="prio" style="width:86px"><div class="row between"><span class="muted" style="font-size:10.5px;font-weight:700">P</span><b>${t.priority}</b></div><div class="bar"><i style="width:${Math.min(100, t.priority / 80 * 100)}%"></i></div></div>
-          ${NEXT[t.status] ? `<button class="btn sm" data-id="${t.id}" data-st="${NEXT[t.status][0]}">${NEXT[t.status][1]}</button>` : ''}</div>
-      </div>`).join('') : `<div class="empty">${icon('circle-check')}<div>Queue is empty. Great work!</div></div>`;
+        <div class="qa">${NEXT[t.status] ? `<button class="btn sm" data-id="${t.id}" data-st="${NEXT[t.status][0]}">${NEXT[t.status][1]}</button>` : ''}</div>
+      </div>`).join('') : `<div class="empty">${icon('circle-check')}<div>No open tickets for your office.</div></div>`;
   }
   drawHeap(d.heap);
-  $('#undo').innerHTML = d.undo.length ? d.undo.slice(0, 6).map((u, i) => `<div class="undo-item"><span>${i === 0 ? '<b>top →</b> ' : ''}<span class="tid">${u.id}</span> was <b>${u.status}</b></span><span class="muted">push #${d.undo.length - i}</span></div>`).join('')
-    : '<div class="muted" style="font-size:12.5px">Empty. Every status change you make is pushed here so you can undo a mistake.</div>';
+  $('#undo').innerHTML = d.undo.length ? d.undo.slice(0, 6).map((u, i) => `<div class="undo-item"><span><span class="tid">${u.id}</span> was ${u.status}</span><span class="muted">${i === 0 ? 'Next to undo' : ''}</span></div>`).join('')
+    : '<div class="muted" style="font-size:12.5px">No changes yet. Status changes you make appear here and can be undone.</div>';
   $('#undoBtn').disabled = !d.undo.length;
   $('#activity').innerHTML = d.activity.slice(0, 7).map(a => `<div style="padding:6px 0;border-bottom:1px solid var(--border)"><span class="tid">${a.ticket_id}</span> ${esc(a.note)}<div class="faint" style="font-size:11px">${esc(a.actor_name)} · ${ago(a.created_at)}</div></div>`).join('');
 }
@@ -103,15 +107,15 @@ function drawHeap(h) {
 }
 $('#queue').onclick = async e => {
   const b = e.target.closest('[data-st]'); if (!b) return;
-  try { await api(`/api/tickets/${b.dataset.id}/status`, {status: b.dataset.st}); toast(`${b.dataset.id} → ${b.dataset.st}`, b.dataset.st === 'Resolved' ? 'Removed from the heap; the student will be asked to confirm.' : 'Status updated.', 'success'); load(); }
+  try { await api(`/api/tickets/${b.dataset.id}/status`, {status: b.dataset.st}); toast(`${b.dataset.id} → ${b.dataset.st}`, b.dataset.st === 'Resolved' ? 'The student will be asked to confirm the fix.' : 'Status updated.', 'success'); load(); }
   catch (err) { toast('Not possible', err.message, 'danger'); }
 };
 $('#takeNext').onclick = async () => {
-  try { const r = await api('/api/staff/next', {}); toast(`You took ${r.id}`, 'The highest-priority unassigned ticket from the top of the heap.', 'success'); load(); }
+  try { const r = await api('/api/staff/next', {}); toast(`${r.id} assigned to you`, 'The most urgent unassigned ticket in your queue.', 'success'); load(); }
   catch (err) { toast('Nothing to take', err.message, 'warn'); }
 };
 $('#undoBtn').onclick = async () => {
-  try { const r = await api('/api/staff/undo', {}); toast('Undone', `${r.id} reverted to ${r.status} (popped from your stack).`, 'warn'); load(); }
+  try { const r = await api('/api/staff/undo', {}); toast('Change undone', `${r.id} is back to ${r.status}.`, 'warn'); load(); }
   catch (err) { toast('Nothing to undo', err.message, 'warn'); }
 };
 load();

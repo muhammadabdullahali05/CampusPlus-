@@ -10,7 +10,7 @@
 
 > “Students see broken lights, leaks and Wi-Fi failures every day, but there is no single place to report them and no way to know whether anyone is fixing them. CampusPulse gives every problem an owner, a priority and a deadline.”
 
-Point at the chips on the left: every feature runs on a data structure we wrote ourselves. The blueprint behind the headline is the real NUTECH campus with a Dijkstra route drawn on it. Click the moon button (top right) to show dark mode.
+Before you start, open the account menu (top right, after logging in) and switch on **Show data structures** so each page labels the structure behind it.
 
 ### 2. A student reports a problem (2 min) · AF · log in as **Faheem**
 
@@ -40,7 +40,7 @@ Open the bell or **My Tickets** → the resolved ticket → **Confirm & rate** (
 2. In the **Demo time machine** click **+6 hours**. A red toast reports which tickets were escalated. *“A background job checks only the top of the deadline min-heap, so its cost depends on how many tickets are overdue, not on the total.”*
 3. Click **+1 day** to push some tickets to **level 3**; they appear in the Escalations table and the bell.
 4. Click **Monthly report (CSV)** to show the export. Then click **Real time** to reset the clock.
-5. Optional: open the **palette** button in the dock and switch to *Dusk*, then toggle dark mode, to show the four themes.
+5. Optional: use the sun / moon button in the header to switch between the dark and light themes.
 
 ### 6. Campus Guide on the real NUTECH map (1 min) · AF
 

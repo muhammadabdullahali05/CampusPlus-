@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 {% block title %}Tickets{% endblock %}
-{% block crumb %}{% if me.role == "student" %}Transparency board{% else %}Search &amp; filter{% endif %}{% endblock %}
+{% block crumb %}{% if me.role == "student" %}Everything reported on campus{% else %}Search and filter{% endif %}{% endblock %}
 {% block heading %}{% if me.role == "student" %}Campus Issues{% else %}All Tickets{% endif %}{% endblock %}
 {% block content %}
 <div class="card">
   <div class="card-b">
     <div class="row wrap" style="gap:10px">
       <div style="position:relative;flex:2;min-width:220px"><svg class="ic" style="position:absolute;left:11px;top:11px;color:var(--faint);width:16px;height:16px"><use href="#i-search"/></svg>
-        <input class="input" id="q" placeholder="Keyword or ticket ID: wifi, leak, hostel, CP-1042…" style="padding-left:34px"></div>
+        <input class="input" id="q" placeholder="Search by keyword or ticket ID, e.g. wifi, leak, CP-1042" style="padding-left:34px"></div>
       <select class="input" id="status" style="flex:1;min-width:130px"><option value="">Any status</option><option value="open" {% if me.role != "monitor" %}selected{% endif %}>All open</option><option value="overdue">Overdue</option>
         {% for s in ["Open","Assigned","In Progress","Resolved","Closed","Reopened"] %}<option>{{ s }}</option>{% endfor %}</select>
       <select class="input" id="category" style="flex:1;min-width:140px"><option value="">Any category</option>{% for c in categories %}<option value="{{ c.key }}">{{ c.label }}</option>{% endfor %}</select>
@@ -17,9 +17,8 @@
     </div>
     <div class="row between wrap" style="margin-top:12px">
       <div class="row wrap" style="gap:6px" id="algo"></div>
-      <div class="seg" id="sort">
-        <button data-s="priority" class="on">Priority</button><button data-s="created">Newest</button><button data-s="reports">Most reported</button><button data-s="due">Deadline</button><button data-s="severity">Severity</button>
-      </div>
+      <div class="row" style="gap:6px"><label class="muted" for="sort" style="font-size:12.5px">Sort:</label>
+        <select class="input select-sm" id="sort"><option value="priority">Most urgent</option><option value="created">Newest first</option><option value="reports">Most reported</option><option value="due">Deadline soonest</option><option value="severity">Severity</option></select></div>
     </div>
   </div>
   <div style="overflow:auto">
@@ -31,30 +30,28 @@
 <script>
 const P = new URLSearchParams(location.search);
 if (P.get('q')) $('#q').value = P.get('q');
-let sort = 'priority';
 async function load() {
   const p = new URLSearchParams({q: $('#q').value, status: $('#status').value, category: $('#category').value, office: $('#office').value,
-                                 from: $('#from').value, to: $('#to').value, sort, dir: sort === 'due' ? 'asc' : 'desc'});
+                                 from: $('#from').value, to: $('#to').value, sort: $('#sort').value, dir: $('#sort').value === 'due' ? 'asc' : 'desc'});
   const d = await api('/api/tickets?' + p);
   const q = $('#q').value.trim(), dated = $('#from').value || $('#to').value;
-  $('#algo').innerHTML = `<span class="tag">${d.tickets.length} of ${d.total} tickets</span>
-    ${q ? `<span class="dsa-chip">${/^cc-\d+$/i.test(q) ? 'HashMap get(id) O(1)' : 'inverted index: word → ticket set'}</span>` : ''}
+  $('#algo').innerHTML = `<span class="muted" style="font-size:12.5px">Showing <b style="color:var(--text)">${d.tickets.length}</b> of ${d.total} tickets</span>
+    ${q ? `<span class="dsa-chip">${/^cp-?\d+$/i.test(q) ? 'HashMap get(id) O(1)' : 'inverted index: word → ticket set'}</span>` : ''}
     ${dated && !q ? '<span class="dsa-chip">binary search date range O(log n)</span>' : ''}
-    <span class="dsa-chip">merge sort O(n log n)</span><span class="tag">${d.ms} ms on server</span>`;
-  $('#tbl').innerHTML = `<thead><tr><th>Ticket</th><th>Problem</th><th>Location</th><th>Severity</th><th>Status</th><th>Reports</th><th>Office</th><th>Priority</th><th>Deadline / age</th></tr></thead><tbody>` +
+    <span class="dsa-chip">merge sort O(n log n) · ${d.ms} ms</span>`;
+  $('#tbl').innerHTML = `<thead><tr><th>Ticket</th><th>Problem</th><th>Location</th><th>Severity</th><th>Status</th><th>Reports</th><th>Office</th><th>Due / reported</th></tr></thead><tbody>` +
     (d.tickets.length ? d.tickets.map(t => `<tr class="click" onclick="location='/tickets/${t.id}'">
       <td><span class="tid">${t.id}</span></td>
       <td><div class="row" style="gap:8px">${icon(t.icon, 'sm')}<b>${esc(t.category_label)}</b></div></td>
       <td>${esc(t.location)}</td><td>${sevBadge(t.severity)}</td><td>${stBadge(t.status)} ${lvlBadge(t.level)}</td>
-      <td>${t.reports > 1 ? `<span class="tag">${icon('users', 'sm')} ${t.reports}</span>` : '1'}</td><td>${esc(t.office)}</td>
-      <td><b>${t.priority ?? '–'}</b></td>
-      <td>${t.is_open ? `<span class="countdown" data-due="${t.due_at}">${dur(t.due_at - nowS())}</span>` : `<span class="muted">${ago(t.created_at)}</span>`}</td></tr>`).join('')
-      : `<tr><td colspan="9"><div class="empty">${icon('search')}<div>No tickets match.</div></div></td></tr>`) + '</tbody>';
+      <td><span class="votes">${icon('thumbs-up', 'sm')} ${t.reports}</span></td><td>${esc(t.office)}</td>
+      <td>${t.is_open ? `<span class="countdown" data-due="${t.due_at}">${dur(t.due_at - nowS())}</span>` : `<span class="muted">${fmtDate(t.created_at)}</span>`}</td></tr>`).join('')
+      : `<tr><td colspan="8"><div class="empty">${icon('search')}<div>No tickets match.</div></div></td></tr>`) + '</tbody>';
 }
 let tm;
 $('#q').oninput = () => { clearTimeout(tm); tm = setTimeout(load, 200); };
 ['status', 'category', 'office', 'from', 'to'].forEach(id => $('#' + id).onchange = load);
-$('#sort').onclick = e => { const b = e.target.closest('button'); if (!b) return; sort = b.dataset.s; $$('#sort button').forEach(x => x.classList.toggle('on', x === b)); load(); };
+$('#sort').onchange = load;
 if (P.get('q')) $('#status').value = '';
 load();
 </script>

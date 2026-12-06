@@ -49,17 +49,14 @@ const stBadge = s => `<span class="badge st-${s.replace(' ', '')}">${s}</span>`;
 const lvlBadge = l => l > 1 ? `<span class="badge ${l === 3 ? 'lvl' : 'lvl-2'}">${icon('flame', 'sm')} L${l}</span>` : '';
 
 function ticketRow(t, opts = {}) {
-  const pr = t.priority ?? 0;
-  const right = opts.right ? opts.right(t) : (t.is_open
-    ? `<div class="prio"><div class="row between"><span class="muted" style="font-size:11px;font-weight:600">PRIORITY</span><b>${pr}</b></div><div class="bar"><i style="width:${Math.min(100, pr / 80 * 100)}%"></i></div></div>`
-    : stBadge(t.status));
+  const right = opts.right ? opts.right(t)
+    : `<div class="t-r"><span class="votes" title="Students who reported this">${icon('thumbs-up', 'sm')} ${t.reports}</span><span>${fmtDate(t.created_at)}</span></div>`;
   return `<a class="trow" href="/tickets/${t.id}">
     <div class="cat-ic">${icon(t.icon)}</div>
     <div style="min-width:0">
-      <div class="t1"><span class="tid">${t.id}</span> ${esc(t.category_label)} ${sevBadge(t.severity)} ${t.is_open ? stBadge(t.status) : ''} ${lvlBadge(t.level)}
-        ${t.reports > 1 ? `<span class="tag">${icon('users', 'sm')} ${t.reports}</span>` : ''}</div>
-      <div class="t2"><span>${icon('map', 'sm')} ${esc(t.location)}</span><span>${icon('building-2', 'sm')} ${esc(t.office)}</span>
-        ${t.is_open ? `<span>${icon('timer', 'sm')} <span class="countdown" data-due="${t.due_at}">${dur(t.due_at - nowS())}</span></span>` : `<span>${icon('clock', 'sm')} ${ago(t.created_at)}</span>`}</div>
+      <div class="t1"><span class="tid">${t.id}</span> ${esc(t.category_label)} ${sevBadge(t.severity)} ${stBadge(t.status)} ${lvlBadge(t.level)}</div>
+      <div class="t2"><span>${icon('map-pin', 'sm')} ${esc(t.location)}</span><span>${icon('building-2', 'sm')} ${esc(t.office)}</span>
+        ${t.is_open ? `<span title="Time left before the deadline">${icon('timer', 'sm')} <span class="countdown" data-due="${t.due_at}">${dur(t.due_at - nowS())}</span></span>` : ''}</div>
     </div>
     <div>${right}</div></a>`;
 }
@@ -84,7 +81,7 @@ async function pollNotifications() {
     SERVER_SKEW = d.now - Date.now() / 1000;
     const chip = $('#clockChip');
     chip.classList.toggle('on', Math.abs(d.offset_hours) > 0.01);
-    chip.querySelector('span').textContent = `Sim clock +${d.offset_hours} h`;
+    chip.querySelector('span').textContent = `Demo clock +${d.offset_hours} h`;
     $('#bellDot').textContent = d.unread;
     $('#bellDot').classList.toggle('hidden', !d.unread);
     $('#bellList').innerHTML = d.items.length ? d.items.map(n => `
@@ -287,7 +284,7 @@ function drawCampus(svg, m, opt = {}) {
   function close() { box && box.remove(); box = null; }
   function render(q) {
     q = q.trim().toLowerCase();
-    const pages = $$('.nav.tabs a').map(a => ({ic: a.querySelector('use')?.getAttribute('href').slice(3) || 'arrow-up-right', label: a.textContent.trim(), sub: 'Page', href: a.getAttribute('href')}));
+    const pages = $$('.nav.tabs a').map(a => ({ic: a.dataset.icon || 'arrow-up-right', label: a.textContent.trim(), sub: 'Page', href: a.getAttribute('href')}));
     const pl = places.map(b => ({ic: 'map-pin', label: b.name, sub: 'Show on Campus Guide', href: '/guide?place=' + b.id}));
     const dir = places.map(b => ({ic: 'navigation', label: 'Directions to ' + b.name, sub: 'From the Main Gate', href: '/guide?from=main_gate&to=' + b.id}));
     const m = q.match(/^c[cp]-?(\d{3,5})$/);

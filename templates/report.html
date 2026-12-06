@@ -6,23 +6,23 @@
 <style>
   .rep{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start}
   .sec-t{display:flex;align-items:center;gap:10px;font-weight:700;font-size:14.5px;margin-bottom:12px}
-  .sec-t .n{width:24px;height:24px;border-radius:8px;display:grid;place-items:center;background:var(--brand);color:#fff;font-size:12px}
+  .sec-t .n{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--brand);color:#fff;font-size:12px}
   :root[data-theme="dark"] .sec-t .n{color:#04140F}
   .cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:9px}
-  .cat{border:1.5px solid var(--border);border-radius:12px;padding:11px;cursor:pointer;background:var(--surface);transition:all .15s;text-align:left;font:inherit;color:var(--text)}
-  .cat:hover{border-color:var(--brand-2);transform:translateY(-1px)}
-  .cat.on{border-color:var(--brand);background:var(--brand-soft);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand-2) 18%,transparent)}
-  .cat .ci{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:var(--surface-3);color:var(--brand);margin-bottom:8px}
-  .cat.on .ci{background:var(--brand);color:#fff}
+  .cat{border:1px solid var(--border);border-radius:8px;padding:11px;cursor:pointer;background:var(--surface);transition:all .15s;text-align:left;font:inherit;color:var(--text)}
+  .cat:hover{border-color:var(--border-2);background:var(--surface-2)}
+  .cat.on{border-color:var(--brand);background:var(--brand-soft);}
+  .cat .ci{width:32px;height:32px;border-radius:6px;display:grid;place-items:center;background:var(--surface-3);color:var(--brand);margin-bottom:8px}
+  .cat.on .ci{background:var(--brand);color:var(--surface)}
   .cat b{display:block;font-size:12.5px;line-height:1.25}.cat small{font-size:10.5px;color:var(--muted)}
   .ac{position:relative}
   .ac-list{position:absolute;left:0;right:0;top:calc(100% + 4px);background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow-lg);z-index:20;overflow:hidden}
   .ac-list div{padding:9px 12px;cursor:pointer;display:flex;gap:8px;align-items:center;font-size:13px}
   .ac-list div:hover,.ac-list div.on{background:var(--brand-soft)}
   .ac-list mark{background:none;color:var(--brand);font-weight:700}
-  .ac-meta{font-size:11px;color:var(--violet);padding:6px 12px;background:var(--violet-soft);font-family:var(--mono)}
+  .ac-meta{display:none;font-size:11px;color:var(--violet);padding:6px 12px;background:var(--violet-soft);font-family:var(--mono)}
   .sevs{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
-  .sev{border:1.5px solid var(--border);border-radius:12px;padding:11px 12px;cursor:pointer;background:var(--surface);font:inherit;text-align:left;color:var(--text);transition:all .15s}
+  .sev{border:1px solid var(--border);border-radius:8px;padding:11px 12px;cursor:pointer;background:var(--surface);font:inherit;text-align:left;color:var(--text);transition:all .15s}
   .sev b{display:block;font-size:13px}.sev small{color:var(--muted);font-size:11px}
   .sev.on.s4{border-color:var(--crit);background:var(--crit-soft)}.sev.on.s3{border-color:var(--high);background:var(--high-soft)}
   .sev.on.s2{border-color:var(--med);background:var(--med-soft)}.sev.on.s1{border-color:var(--low);background:var(--low-soft)}
@@ -30,13 +30,14 @@
   .switch input{display:none}.switch i{width:38px;height:22px;border-radius:99px;background:var(--border-2);position:relative;transition:.2s}
   .switch i:after{content:"";position:absolute;width:16px;height:16px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.2s}
   .switch input:checked+i{background:var(--brand)}.switch input:checked+i:after{left:19px}
-  .dup{border:1.5px solid var(--violet);background:var(--violet-soft);border-radius:12px;padding:12px 14px;display:flex;gap:10px;color:var(--text);font-size:13px}
+  .dup{border:1px solid var(--border);border-left:3px solid var(--violet);background:var(--surface-2);border-radius:8px;padding:12px 14px;display:flex;gap:10px;color:var(--text);font-size:13px}
   .dup .ic{color:var(--violet)}
   .prev .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13px}
   .prev .kv span:nth-child(odd){color:var(--muted)}
-  .formula{font-family:var(--mono);font-size:12px;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;line-height:1.7}
+  :root[data-dsa="on"] .ac-meta{display:block}
+  .formula{font-family:var(--mono);font-size:12px;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;line-height:1.7}
   .formula b{color:var(--brand)}
-  .big-id{font-family:var(--mono);font-size:40px;font-weight:800;letter-spacing:-.02em;color:var(--brand);text-align:center;margin:6px 0}
+  .big-id{font-family:var(--mono);font-size:32px;font-weight:600;letter-spacing:-.02em;color:var(--brand);text-align:center;margin:6px 0}
   .okring{width:74px;height:74px;border-radius:50%;background:var(--ok-soft);color:var(--ok);display:grid;place-items:center;margin:0 auto 10px;animation:pop .5s cubic-bezier(.2,.9,.3,1.4)}
   @media(max-width:1100px){.rep{grid-template-columns:1fr}.sevs{grid-template-columns:repeat(2,1fr)}}
 </style>
@@ -76,19 +77,19 @@
     </div>
     <div id="dupBox" style="margin-top:16px"></div>
     <div class="row" style="margin-top:18px;justify-content:flex-end">
-      <button class="btn primary lg" id="submit"><svg class="ic"><use href="#i-send"/></svg> Submit report</button>
+      <button class="btn primary lg" id="submit">Submit report</button>
     </div>
   </div></div>
 
   <div class="stack" style="position:sticky;top:84px">
     <div class="card prev">
-      <div class="card-h"><h3>Live routing preview</h3><span class="right dsa-chip">Dijkstra · O((V+E) log V)</span></div>
+      <div class="card-h"><h3>Where your report will go</h3><span class="right dsa-chip">Dijkstra · O((V+E) log V)</span></div>
       <div class="card-b">
         <svg class="campus" id="mini"></svg>
         <div class="kv" style="margin-top:12px" id="kv"><span>Office</span><b>Choose a problem type</b></div>
       </div>
     </div>
-    <div class="card">
+    <div class="card dsa-only">
       <div class="card-h"><h3>Priority score</h3><span class="right dsa-chip">Max-Heap key</span></div>
       <div class="card-b"><div class="formula" id="formula"></div></div>
     </div>
@@ -185,7 +186,7 @@ async function update() {
       const changed = JSON.stringify(d.duplicate) !== JSON.stringify(S.dup);
       S.dup = d.duplicate;
       $('#dupBox').innerHTML = S.dup ? `<div class="dup">${icon('users')}<div><b>Already reported: <a class="tid" href="/tickets/${S.dup.id}">${S.dup.id}</a> · ${S.dup.reports} student${S.dup.reports > 1 ? 's' : ''} · ${S.dup.status}</b><br>
-        Submitting will merge your report into it (“me too”) and raise its priority instead of creating a duplicate. <span class="dsa-chip">HashMap lookup O(1)</span></div></div>` : '';
+        Submitting will add your report to it instead of creating a new ticket. <span class="dsa-chip">HashMap lookup O(1)</span></div></div>` : '';
       if (changed) return update();
     } else { S.dup = null; $('#dupBox').innerHTML = ''; }
   } else if (b) {
@@ -203,8 +204,8 @@ $('#submit').onclick = async () => {
   try {
     const r = await api('/api/report', {category: S.category, building: S.building, spot: S.spot, severity: S.severity, description: desc, anonymous: $('#anon').checked});
     const msg = r.merged
-      ? (r.already ? `You had already reported this issue.` : `Merged into an existing ticket. ${r.reports} students have now reported it, so its priority rose to <b>${r.priority}</b>.`)
-      : `Sent to <b>${esc(r.office)}</b> · ${esc(r.team)} (${r.distance} m away).<br>Priority <b>${r.priority}</b> · must be fixed within <b>${r.due_hours < 24 ? r.due_hours + ' hours' : r.due_hours / 24 + ' days'}</b>.`;
+      ? (r.already ? `You had already reported this issue.` : `Merged into an existing ticket. ${r.reports} students have now reported it.`)
+      : `Sent to <b>${esc(r.office)}</b> · ${esc(r.team)} (${r.distance} m away).<br>Due within <b>${r.due_hours < 24 ? r.due_hours + ' hours' : r.due_hours / 24 + ' days'}</b>.`;
     modal(`<div class="okring">${icon('circle-check', 'xl')}</div>
       <div style="text-align:center"><div class="muted" style="font-weight:600">${r.merged ? 'Your voice was added to' : 'Your ticket number'}</div>
       <div class="big-id">${r.id}</div><p style="color:var(--text-2);margin:4px 0 20px">${msg}</p>

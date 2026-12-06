@@ -320,8 +320,8 @@
     $('#gSum').innerHTML = `<div class="summary fade-in">
       <div><b>${r.distance}<span style="font-size:12px;font-weight:600"> m</span></b><small>Walking distance</small></div>
       <div><b>${mins(r.distance)}<span style="font-size:12px;font-weight:600"> min</span></b><small>On foot</small></div>
-      <div><b>${r.settled}</b><small>Nodes settled</small></div></div>
-      <div class="algo-note">${icon('cpu', 'sm')} Dijkstra with our min-heap settled ${r.settled} of ${G.data.places.length + G.data.points.length} places in ${r.ms} ms</div>`;
+      <div><b>${new Date(Date.now() + Math.ceil(r.distance / 80) * 60000).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}</b><small>Arrival</small></div></div>
+      <div class="algo-note dsa-only">${icon('cpu', 'sm')} Dijkstra with our min-heap settled ${r.settled} of ${G.data.places.length + G.data.points.length} places in ${r.ms} ms</div>`;
     $('#gSteps').innerHTML = steps.map((s, i) => `<li data-i="${i}"><span class="si">${icon(s.ic, 'sm')}</span><div>${s.txt}<br><small>${esc(s.sub || '')}</small></div><small>${s.d ? s.d + ' m' : ''}</small></li>`).join('');
     $('#gAlerts').innerHTML = r.alerts.length ? `<div class="lbl" style="margin-top:12px">On your way</div>` + r.alerts.map(x =>
       `<a class="alert-row" href="/tickets/${x.id}">${icon('triangle-alert', 'sm')}<div><b>${esc(x.msg)}</b><br><span class="muted">${esc(x.name)} · ${esc(x.spot)} · ${x.id}</span></div></a>`).join('')
