@@ -57,7 +57,9 @@ The login page has one-click buttons for the main accounts.
 
 ### Design
 
-A plain, readable university web app: one top navigation bar, flat cards on a dark neutral background (a light theme is one click away in the header), Inter for text and monospace only for ticket IDs such as `CP-1120`.
+NUTECH deep forest green on a warm off-white background, with brass as the only accent colour. A matching dark theme is one click away (sun / moon button, or press **T**). Inter for text, monospace only for ticket IDs such as `CP-1120`. Statistics sit in one divided strip instead of separate tiles, and each page is laid out for its own job: the student dashboard puts your tickets, deadlines, quick-report categories and trending issues first; staff get a ranked work queue; the monitor gets charts.
+
+- **Motion**: page fade-in and fade-out, a sliding underline in the top navigation, animated menus, counters, toasts and dialogs, segmented filters with a sliding plate, skeleton rows while lists load, and a walking route drawn across the campus plan on the sign-in screen. It uses Motion 11 (`static/vendor/motion-11.11.17.min.js`, MIT licence alongside), loaded as a plain script, so nothing needs npm. Everything is switched off when the system asks for reduced motion.
 
 - **Show data structures**: open the account menu (your name, top right) and switch it on. Every page then shows which data structure powers each part (heap, Dijkstra, hash map, linked list, stack), the priority score, and extra panels such as the staff queue drawn as a max-heap. It stays off for normal use and is remembered per browser. Use it during the viva.
 - **Monitor dashboard**: campus health score (SLA, overdue share and ratings combined, out of 100), a weekday × time-of-day heatmap of when problems are reported, reports by category, escalations and office workload.

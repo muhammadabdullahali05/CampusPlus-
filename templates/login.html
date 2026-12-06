@@ -6,45 +6,68 @@
 <link rel="icon" href="/static/img/nutech_logo.png">
 <link rel="stylesheet" href="/static/css/app.css">
 <link rel="stylesheet" href="/static/css/ui.css">
-<script>try{document.documentElement.dataset.theme=localStorage.getItem('cp-theme')||'dark'}catch(e){document.documentElement.dataset.theme='dark'}</script>
+<script>try{var d=document.documentElement;d.dataset.theme=localStorage.getItem('cp-theme')||'light';if(!matchMedia('(prefers-reduced-motion: reduce)').matches)d.classList.add('lg-motion')}catch(e){document.documentElement.dataset.theme='light'}</script>
 <style>
-  .auth{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(400px,.85fr)}
-  .auth-l{position:relative;overflow:hidden;background:var(--surface);border-right:1px solid var(--border);padding:40px 48px;display:flex;flex-direction:column}
-  .auth-l .photo{position:absolute;inset:0;z-index:0}
-  .auth-l .photo.has-photo::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,color-mix(in srgb,var(--surface) 35%,transparent),var(--surface) 82%)}
-  .auth-l .photo.has-photo~.login-map{opacity:.25}
-  .auth-l>*:not(.photo):not(.login-map){position:relative;z-index:2}
-  .login-map{position:absolute!important;z-index:1;left:50%;top:40%;width:112%;height:auto;transform:translate(-50%,-50%);border-radius:0;pointer-events:none;opacity:.55;
-    -webkit-mask-image:radial-gradient(65% 65% at 50% 45%,#000 35%,transparent 78%);mask-image:radial-gradient(65% 65% at 50% 45%,#000 35%,transparent 78%);--map-grid:transparent;--map-bg:transparent}
-  .login-map .m-t,.login-map .bm-north,.login-map .bm-scale,.login-map .bm-houses,.login-map .bm-plabel{display:none}
+  .auth{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(420px,.9fr)}
+  /* left: the institution, on NUTECH forest green, with the real campus plan */
+  .auth-l{position:relative;overflow:hidden;background:#0F3B2A;color:#E9F1EC;padding:36px 48px 32px;display:flex;flex-direction:column;isolation:isolate;
+    --map-bg:transparent;--map-grid:transparent;--map-campus:rgba(255,255,255,.035);--map-lawn:rgba(140,200,160,.10);--map-lawn-2:rgba(140,200,160,.14);--map-tree:rgba(140,200,160,.16);
+    --map-ground:rgba(214,180,110,.08);--map-road:rgba(255,255,255,.10);--map-road-b:transparent;--map-out:rgba(255,255,255,.07);--map-out-b:transparent;--map-wall:rgba(255,255,255,.14);
+    --map-edge:rgba(255,255,255,.10);--map-node:rgba(255,255,255,.05);--map-node-b:rgba(255,255,255,.22);--map-text:#E9F1EC;--map-halo:#0F3B2A;--brand:#D9B66F;--brand-soft:rgba(217,182,111,.18)}
+  .auth-l::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(9,40,28,0) 40%,rgba(9,40,28,.85) 88%)}
+  .auth-l .photo{position:absolute;inset:0;z-index:-2}
+  .auth-l .photo.has-photo::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,59,42,.55),rgba(11,46,32,.92) 80%)}
+  .auth-l .photo.has-photo~.login-map{opacity:.0}
+  .login-map{position:absolute!important;z-index:-1;left:50%;top:44%;width:118%;height:auto;transform:translate(-50%,-50%);pointer-events:none;
+    -webkit-mask-image:radial-gradient(70% 70% at 50% 45%,#000 45%,transparent 80%);mask-image:radial-gradient(70% 70% at 50% 45%,#000 45%,transparent 80%)}
+  .login-map .m-t,.login-map .bm-north,.login-map .bm-scale,.login-map .bm-houses,.login-map .bm-plabel,.login-map .bm-roadname,.login-map .m-pins{display:none}
   .login-map .m-b rect{filter:none}
-  .login-map .m-route{stroke:var(--brand);stroke-width:4;filter:none;stroke-dasharray:none;animation:none}
-  .login-map .m-b.onpath rect,.login-map .m-b.src rect,.login-map .m-b.dst rect{fill:var(--brand-soft);stroke:var(--brand)}
+  .login-map .m-route{stroke:#D9B66F;stroke-width:3.5;filter:none;stroke-dasharray:none;animation:none;opacity:.95}
+  .login-map .m-b.onpath rect,.login-map .m-b.src rect,.login-map .m-b.dst rect{fill:rgba(217,182,111,.16);stroke:#D9B66F}
   .lg-top{display:flex;align-items:center;gap:12px}
-  .lg-top img{width:40px;height:40px;border-radius:50%}
-  .lg-top b{display:block;font-size:14.5px;font-weight:600}.lg-top small{color:var(--muted);font-size:12.5px}
-  .lg-copy{margin-top:auto;max-width:560px}
-  .lg-copy h1{font-size:30px;line-height:1.2;font-weight:650;letter-spacing:-.015em;margin:0}
-  .lg-copy p{color:var(--text-2);font-size:14.5px;margin:12px 0 0}
-  .lg-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--border);border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-top:24px;max-width:560px}
-  .lg-facts div{background:var(--surface);padding:12px 14px}
-  .lg-facts b{display:block;font-size:13px;font-weight:600}.lg-facts small{color:var(--muted);font-size:12px}
-  .lg-foot{margin-top:24px;font-size:12px;color:var(--faint)}
-  .auth-r{display:grid;place-items:center;padding:32px 24px;position:relative}
+  .lg-top img{width:44px;height:44px;border-radius:50%;background:#fff;padding:2px}
+  .lg-top b{display:block;font-size:14.5px;font-weight:600;color:#fff}.lg-top small{color:#A9C2B5;font-size:12.5px}
+  .lg-copy{margin-top:auto;max-width:540px}
+  .lg-eyebrow{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#D9B66F;margin-bottom:10px}
+  .lg-copy h1{font-size:34px;line-height:1.15;font-weight:650;letter-spacing:-.025em;margin:0;color:#fff}
+  .lg-copy p{color:#B9CEC3;font-size:15px;margin:12px 0 0;max-width:470px}
+  .lg-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:28px;border-top:1px solid rgba(255,255,255,.14)}
+  .lg-facts div{padding:14px 16px 0 0}
+  .lg-facts div+div{padding-left:16px;border-left:1px solid rgba(255,255,255,.14)}
+  .lg-facts b{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:#fff}.lg-facts b .ic{width:15px;height:15px;color:#D9B66F}
+  .lg-facts small{color:#A9C2B5;font-size:12.5px;display:block;margin-top:2px}
+  .lg-foot{margin-top:28px;font-size:12px;color:#86A396}
+  .auth-r{display:grid;place-items:center;padding:40px 24px;position:relative;background:var(--bg)}
   .box{width:min(380px,100%)}
-  .box h2{font-size:22px;font-weight:650;letter-spacing:-.01em}
-  .box .sub{color:var(--muted);margin:4px 0 22px;font-size:13.5px}
+  .box .mk{display:flex;align-items:center;gap:9px;margin-bottom:28px;font-weight:650;font-size:15px;letter-spacing:-.015em}
+  .box .mk img{width:28px;height:28px}
+  .box h2{font-size:24px;font-weight:650;letter-spacing:-.02em;margin:0}
+  .box .sub{color:var(--muted);margin:6px 0 24px;font-size:14px}
   .field{margin-bottom:14px}
-  .demo{margin-top:28px;border-top:1px solid var(--border);padding-top:18px}
-  .demo h4{font-size:12.5px;font-weight:600;color:var(--muted);margin:0 0 8px}
-  .demo-list{border:1px solid var(--border);border-radius:8px;overflow:hidden}
-  .demo button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 12px;border:0;border-bottom:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;font-size:13px;cursor:pointer}
-  .demo button:last-child{border-bottom:0}
-  .demo button:hover{background:var(--surface-2)}
-  .demo button .ic{color:var(--faint);width:16px;height:16px}
-  .demo button small{margin-left:auto;color:var(--muted);font-size:12px}
+  .field .input{width:100%;height:40px}
+  .pw{position:relative}.pw .input{padding-right:40px}
+  .pw [role=button]{position:absolute;right:4px;top:4px;width:32px;height:32px;border:0;background:none;color:var(--faint);border-radius:5px;cursor:pointer;display:grid;place-items:center}
+  .pw [role=button]:hover{color:var(--text);background:var(--surface-3)}
+  .submit{width:100%;justify-content:center;height:40px;margin-top:4px}
+  .submit .spin{width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:spin .7s linear infinite;display:none}
+  .submit.busy .spin{display:block}.submit.busy .lbl-t{opacity:.8}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .demo{margin-top:28px}
+  .demo h4{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:600;color:var(--muted);margin:0 0 10px}
+  .demo h4::before,.demo h4::after{content:"";height:1px;background:var(--border);flex:1}
+  .demo-list{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .demo button{display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:8px 10px;border:1px solid var(--border);border-radius:7px;background:var(--surface);color:var(--text);font:inherit;font-size:12.5px;cursor:pointer;min-width:0;
+    transition:border-color .15s,background-color .15s,transform .1s}
+  .demo button:hover{border-color:var(--brand);background:var(--brand-soft)}
+  .demo button:active{transform:scale(.98)}
+  .demo button .ic{color:var(--brand-ink);width:15px;height:15px;flex:none}
+  .demo button span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .demo button small{display:block;color:var(--muted);font-size:11.5px}
+  .demo .hint{font-size:12px;color:var(--faint);margin-top:10px}
   .lg-tools{position:absolute;right:20px;top:20px}
-  @media(max-width:980px){.auth{grid-template-columns:1fr}.auth-l{min-height:360px;border-right:0;border-bottom:1px solid var(--border);padding:28px 24px}.lg-facts{grid-template-columns:1fr}}
+  .lg-motion .lg-in{opacity:0}
+  @media(max-width:980px){.auth{grid-template-columns:1fr}.auth-l{min-height:380px;padding:24px 22px}.lg-copy h1{font-size:28px}.lg-facts{grid-template-columns:1fr}.lg-facts div+div{border-left:0;padding-left:0}.box .mk{display:none}}
+  @media (prefers-reduced-motion:reduce){.lg-motion .lg-in{opacity:1}}
 </style>
 </head>
 <body class="login">
@@ -53,52 +76,82 @@
   <section class="auth-l">
     <div class="photo" data-photos="*"></div>
     {% include "_campus_svg.html" %}
-    <div class="lg-top"><img src="/static/img/nutech_logo.png" alt="NUTECH">
+    <div class="lg-top lg-in"><img src="/static/img/nutech_logo.png" alt="NUTECH">
       <div><b>National University of Technology</b><small>IJP Road, Islamabad</small></div></div>
     <div class="lg-copy">
-      <h1>CampusPulse</h1>
-      <p>Report campus maintenance problems, follow them until they are fixed, and find your way around the NUTECH campus.</p>
-      <div class="lg-facts">
-        <div><b>Report</b><small>Lights, water, Wi-Fi, furniture and more</small></div>
-        <div><b>Track</b><small>Status and deadline for every ticket</small></div>
-        <div><b>Navigate</b><small>Walking directions across campus</small></div>
+      <div class="lg-eyebrow lg-in">Campus facilities</div>
+      <h1 class="lg-in">CampusPulse</h1>
+      <p class="lg-in">Report a broken light, a water leak or slow Wi-Fi, follow it until it is fixed, and find your way around the NUTECH campus.</p>
+      <div class="lg-facts lg-in">
+        <div><b><svg class="ic"><use href="#i-send"/></svg>Report</b><small>Sent to the right office</small></div>
+        <div><b><svg class="ic"><use href="#i-timer"/></svg>Track</b><small>Status and deadline</small></div>
+        <div><b><svg class="ic"><use href="#i-navigation"/></svg>Navigate</b><small>Walking routes on campus</small></div>
       </div>
     </div>
-    <div class="lg-foot">DSA Project · Muhammad Abdullah Ali (F25609048) · Abdullah Faheem Qasim (F25609030) · Instructor: Ma'am Tabinda</div>
+    <div class="lg-foot lg-in">DSA Project · Muhammad Abdullah Ali (F25609048) · Abdullah Faheem Qasim (F25609030) · Instructor: Ma'am Tabinda</div>
   </section>
   <section class="auth-r">
-    <div class="lg-tools"><button class="iconbtn" id="tTheme" type="button" title="Switch light / dark theme" aria-label="Switch theme"><svg class="ic"><use href="#i-sun"/></svg></button></div>
+    <div class="lg-tools"><button class="iconbtn" id="tTheme" type="button" data-tip="Light / dark" aria-label="Switch theme"><svg class="ic"><use href="#i-sun"/></svg></button></div>
     <div class="box">
-      <h2>Sign in</h2>
-      <div class="sub">Use your university account.</div>
+      <h2 class="lg-in">Sign in</h2>
+      <div class="sub lg-in">Use your NUTECH campus account.</div>
       {% if length(flash) > 0 %}<div class="flash">{{ flash }}</div>{% endif %}
-      <form method="post" id="f">
+      <form method="post" id="f" class="lg-in">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <div class="field"><label class="lbl" for="u">Username</label><input class="input" name="username" id="u" autocomplete="username" required autofocus></div>
-        <div class="field"><label class="lbl" for="p">Password</label><input class="input" type="password" name="password" id="p" autocomplete="current-password" required></div>
-        <button class="btn primary lg" style="width:100%;justify-content:center">Sign in</button>
+        <div class="field"><label class="lbl" for="p">Password</label><div class="pw"><input class="input" type="password" name="password" id="p" autocomplete="current-password" required><span role="button" tabindex="0" id="pwEye" aria-label="Show password" data-tip="Show password"><svg class="ic sm"><use href="#i-eye-off"/></svg></span></div></div>
+        <button class="btn primary lg submit"><span class="spin"></span><span class="lbl-t">Sign in</span></button>
       </form>
-      <div class="demo">
-        <h4>Demo accounts (password <span class="kbd">demo123</span>)</h4>
+      <div class="demo lg-in">
+        <h4>Demo accounts · password <span class="kbd">demo123</span></h4>
         <div class="demo-list">
-          <button data-u="ali"><svg class="ic"><use href="#i-graduation-cap"/></svg>Muhammad Abdullah Ali<small>Student</small></button>
-          <button data-u="faheem"><svg class="ic"><use href="#i-graduation-cap"/></svg>Abdullah Faheem Qasim<small>Student</small></button>
-          <button data-u="maintenance"><svg class="ic"><use href="#i-wrench"/></svg>Maintenance office<small>Staff</small></button>
-          <button data-u="electrical"><svg class="ic"><use href="#i-zap"/></svg>Electrical office<small>Staff</small></button>
-          <button data-u="it"><svg class="ic"><use href="#i-wifi"/></svg>IT Services<small>Staff</small></button>
-          <button data-u="monitor"><svg class="ic"><use href="#i-gauge"/></svg>Dr. Imran Haider<small>Faculty monitor</small></button>
+          <button data-u="ali"><svg class="ic"><use href="#i-graduation-cap"/></svg><span>M. Abdullah Ali<small>Student</small></span></button>
+          <button data-u="faheem"><svg class="ic"><use href="#i-graduation-cap"/></svg><span>A. Faheem Qasim<small>Student</small></span></button>
+          <button data-u="maintenance"><svg class="ic"><use href="#i-wrench"/></svg><span>Maintenance<small>Staff office</small></span></button>
+          <button data-u="electrical"><svg class="ic"><use href="#i-zap"/></svg><span>Electrical<small>Staff office</small></span></button>
+          <button data-u="it"><svg class="ic"><use href="#i-wifi"/></svg><span>IT Services<small>Staff office</small></span></button>
+          <button data-u="monitor"><svg class="ic"><use href="#i-gauge"/></svg><span>Dr. Imran Haider<small>Faculty monitor</small></span></button>
         </div>
-        <div class="muted" style="font-size:12px;margin-top:8px">Other staff accounts: housekeeping, security, hostel.</div>
+        <div class="hint">Other staff accounts: housekeeping, security, hostel.</div>
       </div>
     </div>
   </section>
 </div>
+<script src="/static/vendor/motion-11.11.17.min.js"></script>
 <script>
 document.querySelectorAll('.demo button').forEach(b => b.onclick = () => {
-  document.getElementById('u').value = b.dataset.u; document.getElementById('p').value = 'demo123'; document.getElementById('f').submit();
+  document.getElementById('u').value = b.dataset.u; document.getElementById('p').value = 'demo123';
+  document.querySelector('.submit').classList.add('busy'); document.getElementById('f').submit();
 });
+document.getElementById('f').addEventListener('submit', () => document.querySelector('.submit').classList.add('busy'));
+document.getElementById('pwEye').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.target.click(); } };
+document.getElementById('pwEye').onclick = function () {
+  const p = document.getElementById('p'), show = p.type === 'password';
+  p.type = show ? 'text' : 'password';
+  this.querySelector('use').setAttribute('href', show ? '#i-check' : '#i-eye-off');
+  this.dataset.tip = show ? 'Hide password' : 'Show password'; this.setAttribute('aria-label', this.dataset.tip);
+};
+/* entrance: copy and form rise in, the walking route is drawn across the real campus plan */
 (function () {
-  const d = document.documentElement, btn = document.getElementById('tTheme'), set = () => btn.querySelector('use').setAttribute('href', d.dataset.theme === 'light' ? '#i-moon' : '#i-sun');
+  const d = document.documentElement, M = window.Motion;
+  const els = [...document.querySelectorAll('.lg-in')];
+  if (!M || !d.classList.contains('lg-motion')) { els.forEach(e => e.style.opacity = 1); return; }
+  const left = els.filter(e => e.closest('.auth-l')), right = els.filter(e => e.closest('.auth-r'));
+  const ease = [0.2, 0.7, 0.2, 1];
+  M.animate(left, {opacity: [0, 1], y: [10, 0]}, {duration: 0.6, ease, delay: M.stagger(0.07, {startDelay: 0.1})});
+  M.animate(right, {opacity: [0, 1], y: [8, 0]}, {duration: 0.5, ease, delay: M.stagger(0.05, {startDelay: 0.05})});
+  const map = document.querySelector('.login-map');
+  if (map) M.animate(map, {opacity: [0, 1]}, {duration: 1.2, ease});
+  const r = document.querySelector('.login-map .m-route');
+  if (r && r.getTotalLength) {
+    const L = r.getTotalLength();
+    r.style.strokeDasharray = L; r.style.strokeDashoffset = L;
+    M.animate(r, {strokeDashoffset: [L, 0]}, {duration: 1.6, delay: 0.5, ease: [0.4, 0, 0.2, 1]});
+  }
+  setTimeout(() => els.forEach(e => { if (getComputedStyle(e).opacity === '0') e.style.opacity = 1; }), 1800);
+})();
+(function () {
+  const d = document.documentElement, btn = document.getElementById('tTheme'), set = () => btn.querySelector('use').setAttribute('href', d.dataset.theme === 'dark' ? '#i-sun' : '#i-moon');
   set();
   btn.onclick = () => { d.dataset.theme = d.dataset.theme === 'light' ? 'dark' : 'light'; try { localStorage.setItem('cp-theme', d.dataset.theme); } catch (e) {} set(); };
   document.querySelectorAll('.photo[data-photos]').forEach(box => {

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ t.id }}{% endblock %}
-{% block crumb %}Ticket{% endblock %}
-{% block heading %}{{ t.id }} · {{ t.category_label }}{% endblock %}
+{% block crumb %}<a href="javascript:history.back()" class="muted" data-nofade>Tickets</a> / {{ t.id }}{% endblock %}
+{% block heading %}{{ t.category_label }} <span class="tid" style="font-size:16px;font-weight:500;margin-left:6px">{{ t.id }}</span><button class="copy" type="button" data-copy="{{ t.id }}" data-tip="Copy ticket ID" aria-label="Copy ticket ID"><svg class="ic"><use href="#i-copy"/></svg></button>{% endblock %}
 {% block head %}
 <style>
   .tk{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;align-items:start}

@@ -1,108 +1,193 @@
 {% extends "base.html" %}
 {% block title %}My Tickets{% endblock %}
 {% block crumb %}Student portal{% endblock %}
-{% block heading %}My Tickets{% endblock %}
+{% block heading %}<span id="hello">Welcome back</span>, {{ first }}{% endblock %}
 {% block head %}<style>
-  .st-main{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}
+  .st-main{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);gap:28px;margin-top:28px;align-items:start}
   @media(max-width:1100px){.st-main{grid-template-columns:1fr}}
+  .rail{display:grid;gap:28px;min-width:0}
+  .confirm{border:1px solid color-mix(in srgb,var(--accent) 35%,var(--border));background:var(--accent-soft);border-radius:var(--r);margin-top:20px}
+  .confirm .hd{display:flex;align-items:center;gap:8px;padding:12px 16px 4px;font-weight:600;font-size:13.5px}
+  .confirm .hd .ic{color:var(--accent)}
+  .confirm .hd small{font-weight:400;color:var(--muted);font-size:12.5px}
+  .confirm .list-row{border-bottom:1px solid color-mix(in srgb,var(--accent) 18%,transparent)}
+  .confirm .list-row:last-child{border-bottom:0}
+  .tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+  .tools .right{margin-left:auto;display:flex;align-items:center;gap:8px}
+  .due{display:grid;gap:0}
+  .due a{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--border)}
+  .due a:last-child{border-bottom:0}
+  .due a:hover b{color:var(--brand-ink)}
+  .due b{font-weight:550;font-size:13.5px;transition:color .15s}
+  .due small{color:var(--muted);font-size:12.5px;grid-column:1}
+  .due .countdown{grid-row:1/3;grid-column:2;align-self:center;font-size:12.5px;font-weight:600;color:var(--text-2);padding:2px 8px;border-radius:5px;background:var(--surface-3)}
+  .due .countdown.soon{background:var(--high-soft);color:var(--high)}
+  .due .countdown.late{background:var(--crit-soft);color:var(--crit)}
+  .quick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .quick a{display:flex;align-items:center;gap:9px;padding:9px 10px;border:1px solid var(--border);border-radius:7px;background:var(--surface);font-size:13px;font-weight:500;color:var(--text-2);min-width:0;
+    transition:border-color .15s,background-color .15s,color .15s,transform .1s}
+  .quick a span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .quick a .ic{width:16px;height:16px;color:var(--brand-ink);flex:none}
+  .quick a:hover{border-color:var(--brand);background:var(--brand-soft);color:var(--text)}
+  .quick a:active{transform:scale(.98)}
+  .trend .list-row{padding:10px 0;border-bottom:1px solid var(--border)}
+  .trend .list-row:last-child{border-bottom:0}
+  .trend .rk{width:18px;font-size:12px;color:var(--faint);font-weight:600;text-align:right;flex:none;font-variant-numeric:tabular-nums}
+  .trend .t-meta{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .trend .skel-row{padding:12px 0}
   .howto{margin:0;padding-left:18px;font-size:13px;color:var(--text-2);display:grid;gap:8px}
   .howto b{color:var(--text);font-weight:600}
-  .trend-row .t-meta{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rail h2 .ic{width:15px;height:15px;color:var(--faint);vertical-align:-2px;margin-right:4px}
 </style>{% endblock %}
-{% block greeting %}<div class="greet">Welcome back, {{ me.name }}</div>{% endblock %}
+{% block greeting %}<div class="greet" id="summary">{% if open_n > 0 %}{{ open_n }} of your tickets {% if open_n == 1 %}is{% else %}are{% endif %} open{% else %}Nothing of yours is open right now{% endif %}{% if length(wait) > 0 %}, and {{ length(wait) }} {% if length(wait) == 1 %}needs{% else %}need{% endif %} your confirmation{% endif %}.</div>{% endblock %}
 {% block actions %}<a class="btn primary" href="/report"><svg class="ic sm"><use href="#i-plus"/></svg> Report Issue</a>{% endblock %}
 {% block content %}
-<div class="grid g4">
-  <div class="card kpi acc-info"><div class="k-l">My reports</div><div class="k-v">{{ mine_count }}</div><div class="k-s">Includes reports you joined</div></div>
-  <div class="card kpi acc-med"><div class="k-l">Open</div><div class="k-v">{{ open_n }}</div><div class="k-s">Being worked on</div></div>
-  <div class="card kpi acc-violet"><div class="k-l">Pending Confirmation</div><div class="k-v">{{ length(wait) }}</div><div class="k-s">Confirm the fix or reopen</div></div>
-  <div class="card kpi acc-ok"><div class="k-l">Resolved</div><div class="k-v">{{ closed_n }}</div><div class="k-s">Closed after your confirmation</div></div>
+<div class="strip">
+  <a class="cell acc-brand" href="#mine" data-f="all"><div class="k-l"><i></i>My reports</div><div class="k-v" data-count="{{ mine_count }}">{{ mine_count }}</div><div class="k-s">Including reports you joined</div></a>
+  <a class="cell acc-info" href="#mine" data-f="open"><div class="k-l"><i></i>Open</div><div class="k-v" data-count="{{ open_n }}">{{ open_n }}</div><div class="k-s">With an office now</div></a>
+  <a class="cell acc-accent" href="#mine" data-f="wait"><div class="k-l"><i></i>Awaiting your confirmation</div><div class="k-v" data-count="{{ length(wait) }}">{{ length(wait) }}</div><div class="k-s">Confirm the fix or reopen</div></a>
+  <a class="cell acc-ok" href="#mine" data-f="closed"><div class="k-l"><i></i>Resolved</div><div class="k-v" data-count="{{ closed_n }}">{{ closed_n }}</div><div class="k-s">Closed after confirmation</div></a>
 </div>
 
-<div class="grid st-main" style="margin-top:16px;align-items:start">
-  <div class="stack">
-    {% if length(wait) > 0 %}
-    <div class="card" style="border-left:3px solid var(--violet)">
-      <div class="card-h bar"><h3>Pending confirmation</h3><span class="sub">The office marked these as resolved</span></div>
-      <div>
-        {% for t in wait %}
-        <div class="list-row" style="justify-content:space-between;flex-wrap:wrap">
-          <div style="min-width:0"><span class="tid">{{ t.id }}</span> <b style="font-weight:600">{{ t.category_label }}</b><div class="muted" style="font-size:12.5px">{{ t.location }} · Resolved {{ t.resolved_ago }} by {{ t.office }}</div></div>
-          <div class="row"><a class="btn sm" href="/tickets/{{ t.id }}">Reopen</a><a class="btn sm primary" href="/tickets/{{ t.id }}#confirm">Confirm fix</a></div>
-        </div>
-        {% endfor %}
-      </div>
+{% if length(wait) > 0 %}
+<div class="confirm">
+  <div class="hd"><svg class="ic sm"><use href="#i-circle-check"/></svg>The office says these are fixed <small>· please check and confirm</small></div>
+  <div>
+    {% for t in wait %}
+    <div class="list-row" style="justify-content:space-between;flex-wrap:wrap">
+      <div style="min-width:0"><span class="tid">{{ t.id }}</span> <b style="font-weight:600">{{ t.category_label }}</b><div class="muted" style="font-size:12.5px">{{ t.location }} · Resolved {{ t.resolved_ago }} by {{ t.office }}</div></div>
+      <div class="row"><a class="btn sm" href="/tickets/{{ t.id }}">Reopen</a><a class="btn sm primary" href="/tickets/{{ t.id }}#confirm">Confirm fix</a></div>
     </div>
-    {% endif %}
-    <div class="card">
-      <div class="card-h bar"><h3>My tickets</h3>
-        <span class="right"><label class="muted" for="mineSort" style="font-size:12.5px">Sort:</label>
-          <select class="input select-sm" id="mineSort">
-            <option value="new">Newest first</option><option value="old">Oldest first</option>
-            <option value="sev">Severity</option><option value="votes">Most upvoted</option><option value="status">Status</option>
-          </select></span></div>
-      <div id="mine"></div>
-    </div>
+    {% endfor %}
   </div>
-  <div class="stack">
-    <div class="card">
-      <div class="card-h bar"><h3>Trending on campus</h3><span class="sub">Most reported open issues</span></div>
-      <div id="trending"></div>
-    </div>
-    <div class="card">
-      <div class="card-h"><h3>How reporting works</h3></div>
-      <div class="card-b">
-        <ol class="howto">
-          <li><b>Duplicate check.</b> If the same problem is already reported at that spot, your report is added to it. <span class="dsa-chip">HashMap O(1)</span></li>
-          <li><b>Routing.</b> It goes to the responsible office and its nearest team. <span class="dsa-chip">Dijkstra</span></li>
-          <li><b>Priority.</b> Ranked by severity, number of reports, waiting time and location. <span class="dsa-chip">Max-Heap</span></li>
-          <li><b>Deadline.</b> If it is not fixed in time it is escalated to senior faculty. <span class="dsa-chip">Min-Heap</span></li>
-          <li><b>Confirmation.</b> You confirm the fix and rate it, or reopen it.</li>
-        </ol>
+</div>
+{% endif %}
+
+<div class="st-main">
+  <section id="mine-sec">
+    <div class="section-h"><h2>My tickets</h2><span class="sub" id="mineCount"></span></div>
+    <div class="tools">
+      <div class="seg" id="mineFilter" role="group" aria-label="Filter tickets">
+        <button class="on" data-v="all" aria-pressed="true">All<span class="n" id="n-all"></span></button>
+        <button data-v="open" aria-pressed="false">Open<span class="n" id="n-open"></span></button>
+        <button data-v="wait" aria-pressed="false">To confirm<span class="n" id="n-wait"></span></button>
+        <button data-v="closed" aria-pressed="false">Closed<span class="n" id="n-closed"></span></button>
       </div>
+      <span class="right"><label class="muted" for="mineSort" style="font-size:12.5px">Sort</label>
+        <select class="input select-sm" id="mineSort">
+          <option value="new">Newest first</option><option value="old">Oldest first</option><option value="due">Deadline</option>
+          <option value="sev">Severity</option><option value="votes">Most upvoted</option><option value="status">Status</option>
+        </select></span>
     </div>
-  </div>
+    <div class="card" id="mine"></div>
+  </section>
+  <aside class="rail">
+    <section>
+      <div class="section-h"><h2><svg class="ic"><use href="#i-timer"/></svg>Due next</h2><span class="sub">Your open tickets</span></div>
+      <div class="due" id="due"></div>
+    </section>
+    <section>
+      <div class="section-h"><h2><svg class="ic"><use href="#i-plus"/></svg>Quick report</h2></div>
+      <div class="quick" id="quick"></div>
+    </section>
+    <section>
+      <div class="section-h"><h2><svg class="ic"><use href="#i-trending-up"/></svg>Trending on campus</h2><span class="right"><a class="muted" href="/tickets?status=open&sort=reports" style="font-size:12.5px">View all</a></span></div>
+      <div class="trend" id="trending"></div>
+    </section>
+    <section>
+      <div class="section-h"><h2>How reporting works</h2></div>
+      <ol class="howto">
+        <li><b>Duplicate check.</b> The same problem at the same spot joins one ticket. <span class="dsa-chip">HashMap O(1)</span></li>
+        <li><b>Routing.</b> It goes to the responsible office and its nearest team. <span class="dsa-chip">Dijkstra</span></li>
+        <li><b>Priority.</b> Ranked by severity, reports, waiting time and location. <span class="dsa-chip">Max-Heap</span></li>
+        <li><b>Deadline.</b> Not fixed in time? It is escalated to senior faculty. <span class="dsa-chip">Min-Heap</span></li>
+        <li><b>Confirmation.</b> You confirm the fix and rate it, or reopen it.</li>
+      </ol>
+    </section>
+  </aside>
 </div>
 {% endblock %}
 {% block scripts %}
 <script>
 const MINE = {{ mine_json }};
+const h = new Date().getHours();
+$('#hello').textContent = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
 const STATUS_ORDER = {'Reopened': 0, 'Open': 1, 'Assigned': 2, 'In Progress': 3, 'Resolved': 4, 'Closed': 5};
 const SORTS = {
   new: (a, b) => b.created_at - a.created_at,
   old: (a, b) => a.created_at - b.created_at,
+  due: (a, b) => (b.is_open - a.is_open) || a.due_at - b.due_at,
   sev: (a, b) => b.severity - a.severity || b.created_at - a.created_at,
   votes: (a, b) => b.reports - a.reports || b.created_at - a.created_at,
   status: (a, b) => (STATUS_ORDER[a.status] ?? 9) - (STATUS_ORDER[b.status] ?? 9) || b.created_at - a.created_at,
 };
-function drawMine() {
-  const list = MINE.slice().sort(SORTS[$('#mineSort').value] || SORTS.new);
-  $('#mine').innerHTML = list.length ? list.map(t => ticketRow(t)).join('')
-    : `<div class="empty">${icon('inbox')}<div>You have not reported anything yet.</div><a class="btn primary sm" href="/report" style="margin-top:12px">${icon('plus', 'sm')} Report Issue</a></div>`;
+const FILTERS = {all: () => true, open: t => t.is_open, wait: t => t.status === 'Resolved', closed: t => t.status === 'Closed'};
+let filter = 'all';
+Object.keys(FILTERS).forEach(k => { $('#n-' + k).textContent = MINE.filter(FILTERS[k]).length; });
+const EMPTY = {
+  all: `<div class="empty">${icon('inbox')}<div>You have not reported anything yet.</div><a class="btn primary sm" href="/report" style="margin-top:12px">${icon('plus', 'sm')} Report Issue</a></div>`,
+  open: `<div class="empty">${icon('circle-check')}<div>Nothing open. Everything you reported has been handled.</div></div>`,
+  wait: `<div class="empty">${icon('circle-check')}<div>No fixes are waiting for your confirmation.</div></div>`,
+  closed: `<div class="empty">${icon('inbox')}<div>No closed tickets yet.</div></div>`,
+};
+function drawMine(animate) {
+  const list = MINE.filter(FILTERS[filter]).sort(SORTS[$('#mineSort').value] || SORTS.new);
+  $('#mine').innerHTML = list.length ? list.map(t => ticketRow(t)).join('') : EMPTY[filter];
+  $('#mineCount').textContent = list.length === MINE.length ? `${MINE.length} total` : `${list.length} of ${MINE.length}`;
+  tickCountdowns();
+  if (animate) rowsIn($('#mine'));
 }
 try { $('#mineSort').value = localStorage.getItem('cp-mine-sort') || 'new'; } catch (e) {}
-$('#mineSort').onchange = () => { try { localStorage.setItem('cp-mine-sort', $('#mineSort').value); } catch (e) {} drawMine(); };
+$('#mineSort').onchange = () => { try { localStorage.setItem('cp-mine-sort', $('#mineSort').value); } catch (e) {} drawMine(true); };
+const seg = segInit($('#mineFilter'), v => { filter = v; drawMine(true); });
+$$('.strip [data-f]').forEach(a => a.addEventListener('click', e => {
+  e.preventDefault();
+  $(`#mineFilter button[data-v="${a.dataset.f}"]`).click();
+  $('#mine-sec').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'});
+}));
 drawMine();
+
+/* deadlines of my open tickets, soonest first */
+const due = MINE.filter(t => t.is_open).sort((a, b) => a.due_at - b.due_at).slice(0, 4);
+$('#due').innerHTML = due.length ? due.map(t => `<a href="/tickets/${t.id}"><b>${esc(t.category_label)}</b><small><span class="tid">${t.id}</span> · ${esc(t.location)}</small>
+  <span class="countdown" data-due="${t.due_at}">${dur(t.due_at - nowS())}</span></a>`).join('')
+  : `<div class="muted" style="font-size:13px;padding:6px 0">No deadlines. You have no open tickets.</div>`;
+const markSoon = () => $$('#due .countdown').forEach(el => el.classList.toggle('soon', +el.dataset.due - nowS() > 0 && +el.dataset.due - nowS() < 6 * 3600));
+markSoon(); setInterval(markSoon, 30000);
+
+/* one-click report by category */
+meta().then(m => {
+  $('#quick').innerHTML = m.categories.slice(0, 8).map(c => `<a href="/report?category=${encodeURIComponent(c.key)}" data-tip="${esc(c.office)}">${icon(c.icon)}<span>${esc(c.label)}</span></a>`).join('');
+  rowsIn($('#quick'));
+}).catch(() => {});
+
+skel($('#trending'), 4);
 async function trending() {
-  const d = await api('/api/tickets?status=open&sort=reports');
-  const mineIds = new Set(MINE.map(t => t.id));
-  $('#trending').innerHTML = d.tickets.slice(0, 6).map(t => `<a class="list-row trend-row" href="/tickets/${t.id}">
-    <div class="cat-ic">${icon(t.icon)}</div>
-    <div style="min-width:0;flex:1"><div style="font-weight:600;display:flex;gap:7px;align-items:center;flex-wrap:wrap"><span class="tid">${t.id}</span> ${esc(t.category_label)} ${lvlBadge(t.level)}</div>
-      <div class="t-meta">${esc(t.location)} · ${esc(t.office)}</div></div>
-    ${mineIds.has(t.id) ? `<span class="votes" title="You reported this">${icon('check', 'sm')} ${t.reports}</span>`
-      : `<button class="btn sm" data-metoo="${t.id}" title="I have this problem too">${icon('thumbs-up', 'sm')} ${t.reports}</button>`}</a>`).join('')
-    || `<div class="empty">No open issues right now.</div>`;
+  try {
+    const d = await api('/api/tickets?status=open&sort=reports');
+    const mineIds = new Set(MINE.map(t => t.id));
+    $('#trending').innerHTML = d.tickets.slice(0, 5).map((t, i) => `<a class="list-row trend-row" href="/tickets/${t.id}">
+      <span class="rk">${i + 1}</span>
+      <div style="min-width:0;flex:1"><div style="font-weight:550;display:flex;gap:7px;align-items:center;flex-wrap:wrap">${esc(t.category_label)} ${lvlBadge(t.level)}</div>
+        <div class="t-meta">${esc(t.location)} · ${esc(t.office)}</div></div>
+      ${mineIds.has(t.id) ? `<span class="vote on" data-tip="You reported this">${icon('check', 'sm')} ${t.reports}</span>`
+        : `<button class="vote" data-metoo="${t.id}" data-tip="I have this problem too">${icon('thumbs-up', 'sm')} ${t.reports}</button>`}</a>`).join('')
+      || `<div class="muted" style="font-size:13px;padding:6px 0">No open issues on campus right now.</div>`;
+    rowsIn($('#trending'));
+  } catch (e) { $('#trending').innerHTML = `<div class="muted" style="font-size:13px">Could not load trending issues.</div>`; }
 }
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-metoo]');
   if (!b) return;
   e.preventDefault();
+  b.disabled = true;
   try {
     const r = await api(`/api/tickets/${b.dataset.metoo}/metoo`, {});
+    b.classList.add('on'); b.dataset.tip = 'You reported this';
+    b.innerHTML = `${icon('check', 'sm')} ${r.reports}`;
     toast('Report added', `${r.id} now has ${r.reports} reports.`, 'success');
-    setTimeout(() => location.reload(), 900);
-  } catch (err) { toast('Could not add your report', err.message, 'danger'); }
+    setTimeout(() => location.reload(), 1400);
+  } catch (err) { b.disabled = false; toast('Could not add your report', err.message, 'danger'); }
 });
 trending();
 </script>

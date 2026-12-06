@@ -28,7 +28,12 @@
 </style>
 {% endblock %}
 {% block content %}
-<div class="grid g4" id="kpis"></div>
+<div class="grid g4" id="kpis">
+  <div class="card kpi acc-info"><div class="k-l">Open tickets</div><div class="k-v" id="kOpen">0</div><div class="k-s">{{ me.office }}</div></div>
+  <div class="card kpi acc-crit"><div class="k-l">Critical</div><div class="k-v" id="kCrit">0</div><div class="k-s">4-hour deadline</div></div>
+  <div class="card kpi acc-high"><div class="k-l">Overdue</div><div class="k-v" id="kOver">0</div><div class="k-s">Escalated to head of office</div></div>
+  <div class="card kpi acc-med"><div class="k-l">In progress</div><div class="k-v" id="kProg">0</div><div class="k-s">Being worked on</div></div>
+</div>
 <div class="sq" style="margin-top:18px">
   <div class="card">
     <div class="card-h bar"><h3>Queue</h3><span class="sub">Most urgent first</span>
@@ -62,11 +67,12 @@ async function load() {
   const q = d.queue;
   const over = q.filter(t => t.overdue).length, crit = q.filter(t => t.severity === 4).length;
   const prog = q.filter(t => t.status === 'In Progress').length;
-  $('#kpis').innerHTML = `
-    <div class="card kpi acc-info"><div class="k-l">Open tickets</div><div class="k-v">${q.length}</div><div class="k-s">${esc(ME.office)}</div></div>
-    <div class="card kpi acc-crit"><div class="k-l">Critical</div><div class="k-v">${crit}</div><div class="k-s">4-hour deadline</div></div>
-    <div class="card kpi acc-high"><div class="k-l">Overdue</div><div class="k-v">${over}</div><div class="k-s">Escalated to head of office</div></div>
-    <div class="card kpi acc-med"><div class="k-l">In progress</div><div class="k-v">${prog}</div><div class="k-s">Being worked on</div></div>`;
+  if (!$('#kpis .kpi')) $('#kpis').innerHTML = `
+    <div class="card kpi acc-info"><div class="k-l">Open tickets</div><div class="k-v" id="kOpen">0</div><div class="k-s">${esc(ME.office)}</div></div>
+    <div class="card kpi acc-crit"><div class="k-l">Critical</div><div class="k-v" id="kCrit">0</div><div class="k-s">4-hour deadline</div></div>
+    <div class="card kpi acc-high"><div class="k-l">Overdue</div><div class="k-v" id="kOver">0</div><div class="k-s">Escalated to head of office</div></div>
+    <div class="card kpi acc-med"><div class="k-l">In progress</div><div class="k-v" id="kProg">0</div><div class="k-s">Being worked on</div></div>`;
+  countUp($('#kOpen'), q.length); countUp($('#kCrit'), crit); countUp($('#kOver'), over); countUp($('#kProg'), prog);
   const sig = JSON.stringify(q.map(t => [t.id, t.status, t.priority]));
   if (sig !== lastSig) {
     lastSig = sig;
@@ -83,6 +89,7 @@ async function load() {
         </a>
         <div class="qa">${NEXT[t.status] ? `<button class="btn sm" data-id="${t.id}" data-st="${NEXT[t.status][0]}">${NEXT[t.status][1]}</button>` : ''}</div>
       </div>`).join('') : `<div class="empty">${icon('circle-check')}<div>No open tickets for your office.</div></div>`;
+    rowsIn($('#queue'));
   }
   drawHeap(d.heap);
   $('#undo').innerHTML = d.undo.length ? d.undo.slice(0, 6).map((u, i) => `<div class="undo-item"><span><span class="tid">${u.id}</span> was ${u.status}</span><span class="muted">${i === 0 ? 'Next to undo' : ''}</span></div>`).join('')
@@ -118,6 +125,7 @@ $('#undoBtn').onclick = async () => {
   try { const r = await api('/api/staff/undo', {}); toast('Change undone', `${r.id} is back to ${r.status}.`, 'warn'); load(); }
   catch (err) { toast('Nothing to undo', err.message, 'warn'); }
 };
+skel($('#queue'), 5);
 load();
 setInterval(load, 5000);
 </script>

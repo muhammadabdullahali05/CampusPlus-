@@ -3,6 +3,12 @@
 {% block crumb %}{% if me.role == "student" %}Everything reported on campus{% else %}Search and filter{% endif %}{% endblock %}
 {% block heading %}{% if me.role == "student" %}Campus Issues{% else %}All Tickets{% endif %}{% endblock %}
 {% block content %}
+<div class="row wrap" style="gap:10px;margin-bottom:12px">
+  <div class="seg" id="quickStatus" role="group" aria-label="Quick status filter">
+    <button data-v="open" aria-pressed="false">Open</button><button data-v="overdue" aria-pressed="false">Overdue</button>
+    <button data-v="Resolved" aria-pressed="false">Awaiting confirmation</button><button data-v="Closed" aria-pressed="false">Closed</button><button data-v="" aria-pressed="false">Everything</button>
+  </div>
+</div>
 <div class="card">
   <div class="card-b">
     <div class="row wrap" style="gap:10px">
@@ -30,7 +36,14 @@
 <script>
 const P = new URLSearchParams(location.search);
 if (P.get('q')) $('#q').value = P.get('q');
+if (P.has('status')) $('#status').value = P.get('status');
+if (P.get('sort') && $(`#sort option[value="${P.get('sort')}"]`)) $('#sort').value = P.get('sort');
+let first = true, seg = null;
+function syncSeg() { $$('#quickStatus button').forEach(b => { const on = b.dataset.v === $('#status').value; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); }
+const SKEL = '<div class="skel-row"><span class="skel"></span><span class="l"><span class="skel"></span><span class="skel"></span></span><span class="skel"></span></div>';
 async function load() {
+  syncSeg(); seg && seg.refresh();
+  if (first) $('#tbl').innerHTML = '<tbody><tr><td colspan="8" style="padding:0">' + SKEL.repeat(6) + '</td></tr></tbody>';
   const p = new URLSearchParams({q: $('#q').value, status: $('#status').value, category: $('#category').value, office: $('#office').value,
                                  from: $('#from').value, to: $('#to').value, sort: $('#sort').value, dir: $('#sort').value === 'due' ? 'asc' : 'desc'});
   const d = await api('/api/tickets?' + p);
@@ -46,13 +59,16 @@ async function load() {
       <td>${esc(t.location)}</td><td>${sevBadge(t.severity)}</td><td>${stBadge(t.status)} ${lvlBadge(t.level)}</td>
       <td><span class="votes">${icon('thumbs-up', 'sm')} ${t.reports}</span></td><td>${esc(t.office)}</td>
       <td>${t.is_open ? `<span class="countdown" data-due="${t.due_at}">${dur(t.due_at - nowS())}</span>` : `<span class="muted">${fmtDate(t.created_at)}</span>`}</td></tr>`).join('')
-      : `<tr><td colspan="8"><div class="empty">${icon('search')}<div>No tickets match.</div></div></td></tr>`) + '</tbody>';
+      : `<tr><td colspan="8"><div class="empty">${icon('search')}<div>No tickets match these filters.</div></div></td></tr>`) + '</tbody>';
+  rowsIn($('#tbl tbody'), 'tr'); first = false;
 }
 let tm;
 $('#q').oninput = () => { clearTimeout(tm); tm = setTimeout(load, 200); };
 ['status', 'category', 'office', 'from', 'to'].forEach(id => $('#' + id).onchange = load);
 $('#sort').onchange = load;
-if (P.get('q')) $('#status').value = '';
+if (P.get('q') && !P.has('status')) $('#status').value = '';
+syncSeg();
+seg = segInit($('#quickStatus'), v => { $('#status').value = v; load(); });
 load();
 </script>
 {% endblock %}
