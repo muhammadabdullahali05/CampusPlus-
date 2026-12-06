@@ -20,3 +20,6 @@ constexpr const char* DEMO_PASSWORD = "demo123";
 
 // Fills an empty database. Returns false if users already exist.
 bool seed(Engine& engine, unsigned rng_seed = 7);
+
+// Adds accounts that newer versions expect (the Rector) to an existing database.
+void ensure_accounts(Engine& engine);

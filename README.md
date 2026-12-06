@@ -37,12 +37,13 @@ The first run creates `instance/campuspulse.db` and fills it with about 120 real
 | Student | `student` | Demo Student |
 | Office staff | `maintenance`, `electrical`, `it`, `housekeeping`, `security`, `hostel` | One per office |
 | Faculty monitor | `monitor` | Director Facilities |
+| Rector | `rector` | Office of the Rector (leadership oversight) |
 
 The login page has one-click buttons for the main accounts.
 
 ### Tests
 
-18 GoogleTest tests in `tests/`. Each data structure is checked against the C++ standard library (`std::map`, `std::priority_queue`, `std::sort`, `std::lower_bound`, and Bellman-Ford for Dijkstra). Integration tests cover the full report → merge → route → escalate → resolve → undo → reopen → confirm flow, SLA escalation with the time machine, restart recovery, search and the dashboard, and that every place on the campus map is reachable.
+21 GoogleTest tests in `tests/`. Each data structure is checked against the C++ standard library (`std::map`, `std::priority_queue`, `std::sort`, `std::lower_bound`, and Bellman-Ford for Dijkstra). Integration tests cover the full report → merge → route → escalate → resolve → undo → reopen → confirm flow, SLA escalation with the time machine up to the Rector, automatic and manual reminders, the oversight report, upgrading an older database, restart recovery, search and the dashboard, and that every place on the campus map is reachable.
 
 ---
 
@@ -53,6 +54,7 @@ The login page has one-click buttons for the main accounts.
 | **Student** | Report an issue (category tiles, Trie autocomplete for the location, severity, anonymous option, live routing preview and priority formula, duplicate warning). My Tickets (progress, confirm and rate, or reopen). Campus Issues board with “me too”. |
 | **Office staff** | Work queue ordered by the office's max-heap, “Take the most urgent ticket”, one-click status changes, live heap diagram, undo stack. |
 | **Faculty monitor** | Operations dashboard (KPIs, campus health gauge, 14-day trend, report heatmap, category donut, hotspots, escalations, office load, live activity), manual escalation and reassignment, monthly CSV export, and a **time machine** that fast-forwards the clock to show SLA escalation live. |
+| **Rector** | **Oversight** page: a plain verdict (are problems being solved?), unresolved and overdue counts, tickets on the Rector's desk, students waiting, fixes not yet confirmed by students, a department accountability table (open, overdue, longest delay, on-time rate, average fix time, student-confirmed fixes, reopened, reminders sent), the longest delays with an Escalate button, a **Remind** button per department and the reminder log. The faculty monitor sees the same page under *Oversight*. |
 | **Everyone** | **Campus Guide** (real NUTECH map, search, walking directions), Live Campus Map (open issues per building, animated Dijkstra to the nearest team), the **DSA Lab** and a **Ctrl + K** command palette. |
 
 ### Design
@@ -99,7 +101,7 @@ All of these are in `src/dsa/` and use no standard-library equivalents (`std::un
 
 **Priority score:** `P = 10×S + 3×min(R,10) + min(H,48)/2 + 5×C`, where S is severity (1 to 4), R the number of students who reported it, H the hours waiting and C = 1 for critical places (Engineering Labs, Examination Hall, Medical Centre).
 
-**Deadlines:** Critical 4 h, High 24 h, Medium 72 h, Low 7 days. A missed deadline escalates to level 2 (head of office), and a ticket still open one more SLA period later escalates to level 3 (faculty monitor). A background thread checks the top of the deadline min-heap every 5 seconds.
+**Deadlines:** Critical 4 h, High 24 h, Medium 72 h, Low 7 days. A missed deadline escalates to level 2 (head of office), one more missed period to level 3 (faculty monitor), and a third to level 4 (the Rector), who is notified directly. Offices also get automatic reminders of their pending work: every 12 h, every 4 h once anything is overdue, and every 2 h when 3 or more are overdue or the monitor or Rector is involved; when 3 or more pile up, the Rector and monitor are told as well. The staff work queue shows a reminder banner whose tone rises with the backlog. A fix only counts as done once the reporting student confirms it. A background thread checks the top of the deadline min-heap every 5 seconds.
 
 ---
 

@@ -93,6 +93,49 @@ TEST_F(EngineTest, SlaEscalationWithTimeWarp) {
     EXPECT_TRUE(level3);
 }
 
+TEST_F(EngineTest, FourthMissedDeadlineReachesRector) {
+    string tid = eng->submit(user("ali"), "power", "mosque", "Prayer Hall", 4, "No power at all, sockets sparking.")["id"];
+    for (int i = 0; i < 3; ++i) eng->time_warp(4.1);
+    EXPECT_EQ(eng->get(tid)->level, 4);
+    eng->time_warp(4.1);
+    EXPECT_EQ(eng->get(tid)->level, 4);  // the Rector is the top
+    json r = eng->db.one("SELECT COUNT(*) AS c FROM notifications WHERE recipient_kind='role' AND recipient='rector' AND ticket_id=?", {tid});
+    EXPECT_GE(r["c"].get<long long>(), 1);
+    EXPECT_THROW(eng->escalate(user("rector"), tid, ""), EngineError);
+}
+
+TEST_F(EngineTest, RemindersAndOversight) {
+    eng->time_warp(13);  // past every reminder interval
+    json n = eng->db.one("SELECT COUNT(*) AS c FROM notifications WHERE recipient_kind='office' AND message LIKE 'Reminder:%'");
+    EXPECT_GT(n["c"].get<long long>(), 0);
+    json o = eng->oversight();
+    EXPECT_EQ(o["offices"].size(), campus::OFFICES.size());
+    EXPECT_LE(o["delays"].size(), 15u);
+    int open = 0;
+    for (auto& x : o["offices"]) open += x["open"].get<int>();
+    EXPECT_EQ(open, o["kpi"]["open"].get<int>());
+    string office = campus::OFFICES.front();
+    EXPECT_NO_THROW(eng->remind(user("rector"), office, "Please clear these today."));
+    EXPECT_THROW(eng->remind(user("rector"), office, ""), EngineError);  // rate limited
+    EXPECT_THROW(eng->remind(user("rector"), "Nowhere", ""), EngineError);
+}
+
+TEST_F(EngineTest, OldDatabaseGetsRectorRole) {
+    eng.reset();
+    {
+        Db d(path);
+        d.exec_script("PRAGMA foreign_keys=OFF; DELETE FROM users WHERE role='rector';"
+                      "CREATE TABLE u2 AS SELECT * FROM users; DROP TABLE users;"
+                      "CREATE TABLE users(id INTEGER PRIMARY KEY, username TEXT UNIQUE NOT NULL, password_hash TEXT NOT NULL, name TEXT NOT NULL,"
+                      " role TEXT NOT NULL CHECK(role IN ('student','staff','monitor')), office TEXT, reg_no TEXT, title TEXT);"
+                      "INSERT INTO users SELECT * FROM u2; DROP TABLE u2;");
+    }
+    eng = std::make_unique<Engine>(path);
+    ensure_accounts(*eng);
+    EXPECT_EQ(user("rector").role, "rector");
+    EXPECT_EQ(user("ali").role, "student");
+}
+
 TEST_F(EngineTest, RestartRebuildsStructures) {
     string tid = eng->submit(user("ali"), "furniture", "mosque", "Prayer Hall", 2, "Broken rack for shoes near the door.")["id"];
     Engine e2(path);

@@ -39,8 +39,9 @@ Open the bell or **My Tickets** → the resolved ticket → **Confirm & rate** (
 1. Walk through the KPIs and the **Campus health** gauge (*“one score out of 100 from SLA compliance, overdue share and ratings”*), then the **heatmap** (*“when problems get reported: weekday by time of day, counted with a hash map”*), the trend chart and **Problem hotspots** (*“a hash map counts reports per building and a size-5 min-heap keeps the top five”*).
 2. In the **Demo time machine** click **+6 hours**. A red toast reports which tickets were escalated. *“A background job checks only the top of the deadline min-heap, so its cost depends on how many tickets are overdue, not on the total.”*
 3. Click **+1 day** to push some tickets to **level 3**; they appear in the Escalations table and the bell.
-4. Click **Monthly report (CSV)** to show the export. Then click **Real time** to reset the clock.
-5. Optional: use the sun / moon button in the header to switch between the dark and light themes.
+4. Click **Monthly report (CSV)** to show the export. Keep the clock moved forward for the next step.
+5. **Rector oversight.** Log in as **Office of the Rector** (`rector`). *“A third missed deadline puts the ticket on the Rector's own desk. This page shows which department is late and by how long, and a fix only counts once the student confirms it.”* Point to the department table, the **Longest delays** list, and click **Remind** on the worst office. Log in as `maintenance` to show the red reminder banner and the bell. Then, as the monitor, click **Real time** to reset the clock.
+6. Optional: use the theme button in the header to switch between the dark and light themes.
 
 ### 6. Campus Guide on the real NUTECH map (1 min) · AF
 

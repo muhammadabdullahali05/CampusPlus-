@@ -6,8 +6,8 @@
 <meta name="csrf" content="{{ csrf }}">
 <title>{% block title %}CampusPulse{% endblock %} · CampusPulse NUTECH</title>
 <link rel="icon" href="/static/img/nutech_logo.png">
-<link rel="stylesheet" href="/static/css/app.css?v=20261206d">
-<link rel="stylesheet" href="/static/css/ui.css?v=20261206d">
+<link rel="stylesheet" href="/static/css/app.css?v=20261206e">
+<link rel="stylesheet" href="/static/css/ui.css?v=20261206e">
 <script>try{var d=document.documentElement;var T={light:['light',''],dark:['dark',''],emerald:['light','emerald'],ocean:['dark','ocean']},n=localStorage.getItem('cp-theme'),v=T[n]||T.light;d.dataset.theme=v[0];if(v[1])d.dataset.palette=v[1];if(localStorage.getItem('cp-dsa')==='on')d.dataset.dsa='on';if(!matchMedia('(prefers-reduced-motion: reduce)').matches)d.classList.add('js-motion')}catch(e){document.documentElement.dataset.theme='light'}</script>
 {% block head %}{% endblock %}
 </head>
@@ -77,10 +77,10 @@
 </main>
 <div class="toasts" id="toasts"></div>
 <script>window.ME = {{ me_json }};</script>
-<script src="/static/vendor/motion-11.11.17.min.js?v=20261206d"></script>
-<script src="/static/js/app.js?v=20261206d"></script>
-<script src="/static/js/iso.js?v=20261206d"></script>
-<script src="/static/js/ui.js?v=20261206d"></script>
+<script src="/static/vendor/motion-11.11.17.min.js?v=20261206e"></script>
+<script src="/static/js/app.js?v=20261206e"></script>
+<script src="/static/js/iso.js?v=20261206e"></script>
+<script src="/static/js/ui.js?v=20261206e"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

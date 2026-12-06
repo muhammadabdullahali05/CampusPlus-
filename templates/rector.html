@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block title %}Oversight{% endblock %}
+{% block crumb %}{% if me.role == "rector" %}Office of the Rector{% else %}Faculty monitor{% endif %}{% endblock %}
+{% block heading %}Are problems really being solved?{% endblock %}
+{% block greeting %}<div class="greet">Every unresolved issue, which department holds it and for how long. Updates live.</div>{% endblock %}
+{% block head %}
+<style>
+  .ov{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;align-items:start;margin-top:16px}
+  .g5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+  .verdict{display:flex;gap:14px;align-items:center;padding:14px 18px;margin-bottom:16px;border-left:4px solid var(--acc,var(--ok))}
+  .verdict .vi{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--acc,var(--ok)) 14%,transparent);color:var(--acc,var(--ok));flex:none}
+  .verdict b{font-size:15px}.verdict p{margin:2px 0 0;font-size:13px;color:var(--text-2)}
+  .dept td{font-variant-numeric:tabular-nums;white-space:nowrap}
+  .dept td.o{white-space:normal;min-width:150px}
+  .dept .bad{color:var(--crit);font-weight:650}.dept .warnc{color:var(--high);font-weight:600}.dept .okc{color:var(--ok);font-weight:600}
+  .meter{height:5px;border-radius:3px;background:var(--surface-3);overflow:hidden;margin-top:5px;width:90px}
+  .meter i{display:block;height:100%;border-radius:3px}
+  .delay{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:11px 16px;border-bottom:1px solid var(--border)}
+  .delay:hover{background:var(--surface-2)}
+  .delay .m{font-size:12.5px;color:var(--muted);margin-top:3px;display:flex;flex-wrap:wrap;gap:3px 12px}
+  .late{font-family:var(--mono);font-weight:650;color:var(--crit);font-size:13px;text-align:right}
+  .late small{display:block;font-family:inherit;font-weight:500;color:var(--muted);font-size:11px}
+  .rem{padding:9px 0;border-bottom:1px solid var(--border);font-size:12.5px}
+  .rem:last-child{border-bottom:0}
+  .ladder{display:grid;gap:8px;font-size:12.5px}
+  .ladder div{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start}
+  .ladder .lv{font-family:var(--mono);font-weight:650;font-size:12px;padding:3px 0;border-radius:6px;text-align:center;background:var(--surface-3)}
+  .ladder .lv.l3{background:color-mix(in srgb,var(--high) 18%,transparent);color:var(--high)}
+  .ladder .lv.l4{background:color-mix(in srgb,var(--crit) 18%,transparent);color:var(--crit)}
+  @media(max-width:1200px){.ov{grid-template-columns:1fr}.g5{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media(max-width:640px){.g5{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+{% endblock %}
+{% block content %}
+<div class="card verdict" id="verdict"><div class="vi"><svg class="ic"><use href="#i-gauge"/></svg></div><div><b>&nbsp;</b><p>&nbsp;</p></div></div>
+
+<section class="g5">
+  <div class="card kpi acc-info"><div class="k-l">Unresolved</div><div class="k-v"><span id="kOpen">0</span></div><div class="k-s">Open across all offices</div></div>
+  <div class="card kpi acc-crit"><div class="k-l">Past deadline</div><div class="k-v"><span id="kOver">0</span></div><div class="k-s" id="kOverS">&nbsp;</div></div>
+  <div class="card kpi acc-high"><div class="k-l">{% if me.role == "rector" %}On your desk{% else %}With the Rector{% endif %}</div><div class="k-v"><span id="kRector">0</span></div><div class="k-s">Level 4, missed three deadlines</div></div>
+  <div class="card kpi acc-violet"><div class="k-l">Students waiting</div><div class="k-v"><span id="kWait">0</span></div><div class="k-s">Reports behind overdue tickets</div></div>
+  <div class="card kpi acc-ok"><div class="k-l">Fixes to confirm</div><div class="k-v"><span id="kConf">0</span></div><div class="k-s">Marked resolved, student not yet confirmed</div></div>
+</section>
+
+<div class="card" style="margin-top:16px">
+      <div class="card-h"><h3>Department accountability</h3><span class="sub">Worst first</span><span class="dsa-chip">hash map</span></div>
+      <div class="card-b" style="padding:0;overflow-x:auto"><table class="tbl dept" id="dept"></table></div>
+      <div class="card-b note" style="margin:12px 16px 16px">“Confirmed” counts fixes the reporting student agreed with. A fix only counts as done once the student confirms it, and a student can reopen it if the problem is still there.</div>
+    </div>
+<div class="ov">
+  <div class="stack">
+    <div class="card">
+      <div class="card-h"><h3>Longest delays</h3><span class="sub">Most overdue first</span><span class="dsa-chip">merge sort</span>
+        <span class="right"><a class="btn sm ghost" href="/tickets">All tickets <svg class="ic sm"><use href="#i-chevron-right"/></svg></a></span></div>
+      <div id="delays"></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card">
+      <div class="card-h"><h3>How the pressure builds</h3></div>
+      <div class="card-b">
+        <div class="ladder">
+          <div><span class="lv">L1</span><span><b>Responsible office</b> gets the ticket with a deadline: 4 h critical, 24 h high, 3 days medium, 7 days low.</span></div>
+          <div><span class="lv">L2</span><span><b>Head of office</b> is alerted when the first deadline is missed.</span></div>
+          <div><span class="lv l3">L3</span><span><b>Faculty monitor</b> is alerted after the second missed deadline.</span></div>
+          <div><span class="lv l4">L4</span><span><b>Rector</b> is alerted after the third. The ticket stays on this page until the student confirms the fix.</span></div>
+        </div>
+        <div class="note" style="margin-top:14px">Offices get automatic reminders of their pending work: every 12 h normally, every 4 h once anything is overdue, and every 2 h when 3 or more are overdue or the monitor or Rector is involved. When 3 or more pile up, the Rector and monitor are told too.</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>Reminders sent</h3><span class="sub">Latest first</span><span class="dsa-chip">queue</span></div>
+      <div class="card-b scroll" id="rems" style="max-height:420px"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const IS_RECTOR = ME.role === 'rector';
+const h = v => { const r = Math.round(v); return v >= 48 ? `${Math.floor(r / 24)} d ${r % 24} h` : v >= 1 ? `${r} h` : `${Math.round(v * 60)} min`; };
+let lastKey = '';
+function render(d) {
+  const k = d.kpi;
+  const upd = (id, v) => { const el = $(id); if (+el.dataset.v !== v) countUp(el, v); };
+  upd('#kOpen', k.open); upd('#kOver', k.overdue); upd('#kRector', k.at_rector); upd('#kWait', k.students_waiting); upd('#kConf', k.unconfirmed);
+  $('#kOverS').textContent = k.overdue ? `late by ${h(k.avg_overdue_h)} on average` : 'Every office is on time';
+
+  const v = $('#verdict');
+  const [acc, ic, title, text] = k.at_rector ? ['var(--crit)', 'triangle-alert', `${k.at_rector} issue${k.at_rector > 1 ? 's have' : ' has'} missed three deadlines`,
+      `${k.worst_office ? `${k.worst_office} is furthest behind with ${k.worst_overdue} overdue. ` : ''}Escalated tickets are listed below with how long they have been late.`]
+    : k.overdue >= 5 ? ['var(--high)', 'clock', `${k.overdue} issues are past their deadline`, `${k.worst_office} has the most (${k.worst_overdue}). Send a reminder or escalate the oldest ones.`]
+    : k.overdue ? ['var(--med)', 'clock', `Mostly on time: ${k.overdue} overdue`, `Offices are being reminded automatically. ${k.worst_office} has ${k.worst_overdue} late.`]
+    : ['var(--ok)', 'circle-check', 'Every office is on time', 'No issue is past its deadline right now.'];
+  v.style.setProperty('--acc', acc);
+  v.innerHTML = `<div class="vi">${icon(ic)}</div><div><b>${esc(title)}</b><p>${esc(text)}</p></div>`;
+
+  const offices = [...d.offices].sort((a, b) => b.overdue - a.overdue || b.longest_overdue_h - a.longest_overdue_h || b.open - a.open);
+  const slaCls = s => s >= 85 ? 'okc' : s >= 65 ? 'warnc' : 'bad';
+  $('#dept').innerHTML = `<thead><tr><th>Department</th><th>Open</th><th>Overdue</th><th>Longest delay</th><th>Due ≤ 6 h</th><th>On time (30 d)</th><th>Avg. fix</th><th>Confirmed</th><th>Reopened</th><th>Reminders (7 d)</th><th></th></tr></thead><tbody>` +
+    offices.map(o => `<tr>
+      <td class="o"><span class="row" style="gap:8px"><i style="width:9px;height:9px;border-radius:3px;background:${OFFICE_COLORS[o.office] || 'var(--brand)'}"></i><b>${esc(o.office)}</b></span>
+        ${o.at_rector ? `<div style="margin-top:4px">${lvlBadge(4)} <span class="muted" style="font-size:11.5px">× ${o.at_rector}</span></div>` : o.top_level >= 3 ? `<div style="margin-top:4px">${lvlBadge(3)}</div>` : ''}</td>
+      <td>${o.open}</td>
+      <td class="${o.overdue ? 'bad' : ''}">${o.overdue}</td>
+      <td class="${o.longest_overdue_h >= 24 ? 'bad' : o.longest_overdue_h ? 'warnc' : 'muted'}">${o.longest_overdue_h ? h(o.longest_overdue_h) : '—'}</td>
+      <td class="${o.due_soon ? 'warnc' : 'muted'}">${o.due_soon}</td>
+      <td><span class="${slaCls(o.sla_30d)}">${o.resolved_30d ? o.sla_30d + '%' : '—'}</span>
+        <div class="meter"><i style="width:${o.sla_30d}%;background:var(--${o.sla_30d >= 85 ? 'ok' : o.sla_30d >= 65 ? 'high' : 'crit'})"></i></div></td>
+      <td>${o.resolved_30d ? h(o.avg_fix_h) : '—'}</td>
+      <td>${o.confirmed_30d} <span class="muted">/ ${o.resolved_30d}</span>${o.waiting_confirm ? `<div class="faint" style="font-size:11px">${o.waiting_confirm} awaiting</div>` : ''}</td>
+      <td class="${o.reopened ? 'warnc' : 'muted'}">${o.reopened}</td>
+      <td>${o.reminders_7d}</td>
+      <td><button class="btn sm" data-remind="${esc(o.office)}" ${o.open ? '' : 'disabled'}>${icon('bell', 'sm')} Remind</button></td></tr>`).join('') + '</tbody>';
+
+  const key = JSON.stringify(d.delays.map(t => [t.id, t.level, t.status]));
+  if (key !== lastKey) {
+    lastKey = key;
+    $('#delays').innerHTML = d.delays.length ? d.delays.map(t => `<div class="delay">
+      <a href="/tickets/${t.id}" style="min-width:0">
+        <div class="row wrap" style="gap:7px;font-weight:600"><span class="tid">${t.id}</span>${esc(t.category_label)} ${sevBadge(t.severity)} ${stBadge(t.status)} ${lvlBadge(t.level)}</div>
+        <div class="m"><span>${icon('map-pin', 'sm')} ${esc(t.location)}</span><span>${icon('building-2', 'sm')} ${esc(t.office)}</span>
+          <span>${icon('thumbs-up', 'sm')} ${t.reports} student${t.reports > 1 ? 's' : ''}</span><span>${icon('calendar', 'sm')} reported ${h(t.age_h)} ago</span></div></a>
+      <div class="row" style="gap:12px"><div class="late">${h(t.overdue_h)}<small>late</small></div>
+        ${t.level < 4 ? `<button class="btn sm" data-esc="${t.id}" title="Move one level up">${icon('flame', 'sm')} Escalate</button>` : ''}</div></div>`).join('')
+      : `<div class="empty">${icon('circle-check')}<div>Nothing is overdue. Every issue is within its deadline.</div></div>`;
+    rowsIn($('#delays'));
+  }
+  $('#rems').innerHTML = d.reminders.length ? d.reminders.map(r => `<div class="rem"><b>${esc(r.recipient)}</b> <span class="faint">· ${ago(r.created_at)}</span><div style="color:var(--text-2);margin-top:2px">${esc(r.message)}</div></div>`).join('')
+    : '<div class="muted" style="font-size:12.5px">No reminders yet. They start as soon as an office has pending work.</div>';
+}
+async function load() { try { render(await api('/api/oversight')); } catch (e) { console.error(e); } }
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-esc]');
+  if (b) {
+    try { await api(`/api/tickets/${b.dataset.esc}/escalate`, {note: IS_RECTOR ? 'Raised by the Rector from the oversight page.' : ''}); toast('Escalated', `${b.dataset.esc} moved up one level and the office was notified.`, 'warn'); load(); }
+    catch (err) { toast('Not possible', err.message, 'danger'); }
+    return;
+  }
+  const r = e.target.closest('[data-remind]');
+  if (!r) return;
+  const office = r.dataset.remind;
+  const m = modal(`<h3 style="margin:0 0 6px">Remind ${esc(office)}</h3>
+    <p class="muted" style="margin:0 0 14px;font-size:13px">Staff of this office see it at once in their notifications, with their open and overdue count.</p>
+    <textarea class="input" id="remNote" rows="3" maxlength="200" placeholder="Optional note, e.g. Please clear the hostel fans before Friday."></textarea>
+    <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" data-close>Cancel</button><button class="btn primary" id="remSend">${icon('send', 'sm')} Send reminder</button></div>`);
+  m.querySelector('#remNote').focus();
+  m.querySelector('#remSend').onclick = async () => {
+    try { await api('/api/remind', {office, note: m.querySelector('#remNote').value}); m.remove(); toast('Reminder sent', `${office} has been reminded.`, 'success'); load(); }
+    catch (err) { toast('Not sent', err.message, 'warn'); }
+  };
+});
+skel($('#delays'), 4);
+load();
+setInterval(load, 8000);
+</script>
+{% endblock %}

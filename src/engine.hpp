@@ -122,6 +122,13 @@ public:
     TicketPtr escalate(const User& monitor, const std::string& id, const std::string& note);
     TicketPtr reassign(const User& monitor, const std::string& id, const std::string& office);
 
+    // leadership oversight: department workload, reminders and the Rector's view
+    struct OfficeLoad { int open = 0, overdue = 0, due_soon = 0, top_level = 1, at_rector = 0, waiting_confirm = 0; double oldest_overdue = 0; };
+    OfficeLoad office_load(const std::string& office, double now);
+    int send_reminders();
+    json remind(const User& from, const std::string& office, const std::string& note);
+    json oversight();
+
     std::vector<std::string> sla_check();
     bool refresh_priorities(bool force = false);
     int dispatch();

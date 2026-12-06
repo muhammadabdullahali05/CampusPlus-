@@ -146,6 +146,7 @@ int main(int argc, char** argv) {
 
     Engine engine(db_path);
     if (seed(engine)) std::puts("Seeded demo data.");
+    ensure_accounts(engine);
 
     // background job: SLA check every 5 s, notification delivery, hourly refresh
     std::atomic<bool> running{true};
@@ -208,8 +209,12 @@ int main(int argc, char** argv) {
         } else if (role == "staff") {
             link("/staff", "Work Queue", "inbox", "staff_home");
             link("/tickets", "All Tickets", "list-checks", "tickets_page");
+        } else if (role == "rector") {
+            link("/rector", "Oversight", "landmark", "rector_home");
+            link("/tickets", "All Tickets", "list-checks", "tickets_page");
         } else {
             link("/monitor", "Dashboard", "layout-dashboard", "monitor_home");
+            link("/oversight", "Oversight", "landmark", "rector_home");
             link("/tickets", "All Tickets", "list-checks", "tickets_page");
         }
         link("/guide", "Campus Guide", "navigation", "guide_page");
@@ -314,7 +319,7 @@ int main(int argc, char** argv) {
     });
     CROW_ROUTE(app, "/")(page({}, [&](const crow::request&, Ctx& c) {
         const string& r = c.user->role;
-        return redirect(r == "student" ? "/student" : r == "staff" ? "/staff" : "/monitor");
+        return redirect(r == "student" ? "/student" : r == "staff" ? "/staff" : r == "rector" ? "/rector" : "/monitor");
     }));
 
     // ----------------------------------------------------------------- pages
@@ -341,6 +346,8 @@ int main(int argc, char** argv) {
     CROW_ROUTE(app, "/tickets")(page({}, [&](const crow::request&, Ctx& c) { return render("tickets.html", c, "tickets_page"); }));
     CROW_ROUTE(app, "/staff")(page({"staff"}, [&](const crow::request&, Ctx& c) { return render("staff.html", c, "staff_home"); }));
     CROW_ROUTE(app, "/monitor")(page({"monitor"}, [&](const crow::request&, Ctx& c) { return render("monitor.html", c, "monitor_home"); }));
+    CROW_ROUTE(app, "/rector")(page({"rector"}, [&](const crow::request&, Ctx& c) { return render("rector.html", c, "rector_home"); }));
+    CROW_ROUTE(app, "/oversight")(page({"monitor"}, [&](const crow::request&, Ctx& c) { return render("rector.html", c, "rector_home"); }));
     CROW_ROUTE(app, "/map")(page({}, [&](const crow::request&, Ctx& c) {
         return render("map.html", c, "map_page", {{"n_buildings", campus::buildings().size()}, {"n_teams", campus::teams().size()}});
     }));
@@ -455,7 +462,7 @@ int main(int argc, char** argv) {
         tid = upper(tid);
         static const std::map<string, std::vector<string>> roles = {
             {"metoo", {"student"}}, {"confirm", {"student"}}, {"reopen", {"student"}},
-            {"status", {"staff"}}, {"escalate", {"monitor"}}, {"reassign", {"monitor"}}};
+            {"status", {"staff"}}, {"escalate", {"monitor", "rector"}}, {"reassign", {"monitor"}}};
         auto it = roles.find(action);
         if (it == roles.end()) return crow::response(404);
         return api(it->second, [&](const crow::request& rq, Ctx& c) {
@@ -490,8 +497,13 @@ int main(int argc, char** argv) {
         SearchQuery q; q.office = office; q.status = "Resolved"; q.sort = "created";
         auto res = engine.search(q);
         for (size_t i = 0; i < res.size() && i < 6; ++i) recent.push_back(engine.summary(*res[i], &*c.user));
+        auto L = engine.office_load(office, engine.now());
+        json last = engine.db.one("SELECT message, created_at FROM notifications WHERE recipient_kind='office' AND recipient=? AND message LIKE 'Reminder%' "
+                                  "ORDER BY id DESC LIMIT 1", {office});
+        json load = {{"open", L.open}, {"overdue", L.overdue}, {"due_soon", L.due_soon}, {"at_rector", L.at_rector}, {"top_level", L.top_level},
+                     {"longest_overdue_h", L.oldest_overdue}, {"last_reminder", last}};
         return json_resp({{"queue", queue}, {"heap", heap}, {"undo", engine.undo_depth(c.user->id)}, {"resolved", recent},
-                          {"activity", engine.activity(10, office)}});
+                          {"activity", engine.activity(10, office)}, {"load", load}});
     }));
     CROW_ROUTE(app, "/api/tickets")(api({}, [&](const crow::request& req, Ctx& c) {
         auto day = [](const string& s, bool end) -> std::optional<double> {
@@ -550,6 +562,7 @@ int main(int argc, char** argv) {
         json args = {std::to_string(u.id)};
         if (u.role == "staff") { where += " OR (recipient_kind='office' AND recipient=?)"; args.push_back(u.office); }
         if (u.role == "monitor") where += " OR (recipient_kind='role' AND recipient='monitor')";
+        if (u.role == "rector") where += " OR (recipient_kind='role' AND recipient='rector')";
         double since = 0;
         try { since = std::stod(qparam(req, "since").empty() ? "0" : qparam(req, "since")); } catch (...) {}
         std::lock_guard<std::recursive_mutex> g(engine.mtx);
@@ -573,6 +586,14 @@ int main(int argc, char** argv) {
                        "OR (recipient_kind='office' AND recipient=?) OR (recipient_kind='role' AND recipient=?)",
                        {std::to_string(u.id), u.office.empty() ? "-" : u.office, u.role == "monitor" ? "monitor" : "-"});
         return ok();
+    }));
+    CROW_ROUTE(app, "/api/oversight")(api({"monitor", "rector"}, [&](const crow::request&, Ctx&) {
+        engine.dispatch();
+        return json_resp(engine.oversight());
+    }));
+    CROW_ROUTE(app, "/api/remind").methods("POST"_method)(api({"monitor", "rector"}, [&](const crow::request& req, Ctx& c) {
+        json f = body(req);
+        return ok(engine.remind(*c.user, f.value("office", ""), f.value("note", "")));
     }));
     CROW_ROUTE(app, "/api/time-warp").methods("POST"_method)(api({"monitor"}, [&](const crow::request& req, Ctx&) {
         json f = body(req);

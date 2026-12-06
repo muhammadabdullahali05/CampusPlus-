@@ -38,6 +38,7 @@ extern const std::vector<std::pair<std::string, std::string>> WALKWAYS;
 extern const std::vector<LatLon> OSM_BOUNDARY;
 extern const std::vector<NamedLine> OSM_ROADS, OSM_OUTER, OSM_PITCHES;
 extern const std::vector<std::string> OFFICES;
+constexpr int MAX_LEVEL = 4;   // 1 office, 2 head of office, 3 faculty monitor, 4 Rector
 extern const std::vector<Category> CATEGORIES;
 extern const std::vector<Tag> TAGS;
 extern const std::vector<Place> PLACES;

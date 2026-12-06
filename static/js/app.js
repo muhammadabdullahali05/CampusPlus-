@@ -46,7 +46,7 @@ setInterval(tickCountdowns, 1000);
 const SEV = {4: 'Critical', 3: 'High', 2: 'Medium', 1: 'Low'};
 const sevBadge = s => `<span class="badge sev-${s}"><span class="d"></span>${SEV[s]}</span>`;
 const stBadge = s => `<span class="badge st-${s.replace(' ', '')}">${s}</span>`;
-const lvlBadge = l => l > 1 ? `<span class="badge ${l === 3 ? 'lvl' : 'lvl-2'}">${icon('flame', 'sm')} L${l}</span>` : '';
+const lvlBadge = l => l > 1 ? `<span class="badge ${l >= 3 ? 'lvl' : 'lvl-2'}" title="${['', '', 'Head of office', 'Faculty monitor', 'Rector'][l] || ''}">${icon(l >= 4 ? 'landmark' : 'flame', 'sm')} ${l >= 4 ? 'L4 · Rector' : 'L' + l}</span>` : '';
 
 function ticketRow(t, opts = {}) {
   const right = opts.right ? opts.right(t)

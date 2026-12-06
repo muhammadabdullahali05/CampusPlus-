@@ -13,7 +13,7 @@ namespace {
 const char* SCHEMA = R"SQL(
 CREATE TABLE IF NOT EXISTS users(
   id INTEGER PRIMARY KEY, username TEXT UNIQUE NOT NULL, password_hash TEXT NOT NULL,
-  name TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('student','staff','monitor')),
+  name TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('student','staff','monitor','rector')),
   office TEXT, reg_no TEXT, title TEXT);
 CREATE TABLE IF NOT EXISTS tickets(
   id TEXT PRIMARY KEY, num INTEGER UNIQUE, category TEXT NOT NULL, building TEXT NOT NULL,
@@ -124,6 +124,18 @@ json Ticket::to_row() const {
 // ---------------------------------------------------------------------------
 Engine::Engine(const string& db_path) : db(db_path) {
     db.exec_script(SCHEMA);
+    // databases created before the Rector role existed: rebuild the users table with the wider role check
+    json u = db.one("SELECT sql FROM sqlite_master WHERE type='table' AND name='users'");
+    if (!u.is_null() && u["sql"].get<string>().find("rector") == string::npos) {
+        db.exec_script(
+            "PRAGMA foreign_keys = OFF; BEGIN;"
+            "CREATE TABLE users_v2(id INTEGER PRIMARY KEY, username TEXT UNIQUE NOT NULL, password_hash TEXT NOT NULL,"
+            " name TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('student','staff','monitor','rector')),"
+            " office TEXT, reg_no TEXT, title TEXT);"
+            "INSERT INTO users_v2(id,username,password_hash,name,role,office,reg_no,title)"
+            " SELECT id,username,password_hash,name,role,office,reg_no,title FROM users;"
+            "DROP TABLE users; ALTER TABLE users_v2 RENAME TO users; COMMIT; PRAGMA foreign_keys = ON;");
+    }
     build_static();
     load();
 }
@@ -147,6 +159,7 @@ json Engine::time_warp(double hours) {
     set_setting("clock_offset", std::to_string(offset));
     refresh_priorities(true);
     auto escalated = sla_check();
+    send_reminders();
     dispatch();
     return {{"offset_hours", round_to(offset / 3600, 2)}, {"escalated", escalated}};
 }
@@ -518,11 +531,15 @@ TicketPtr Engine::escalate(const User& m, const string& id, const string& note) 
     std::lock_guard<std::recursive_mutex> g(mtx);
     TicketPtr t = get(id);
     if (!t->is_open()) throw EngineError("Ticket is not open");
-    if (t->level >= 3) throw EngineError("Already at the highest level");
+    if (t->level >= campus::MAX_LEVEL) throw EngineError("Already with the Rector, the highest level");
     t->level += 1;
+    string by = m.role == "rector" ? "the Rector" : "the faculty monitor";
     history(*t, "escalated", t->status, "Manually escalated to level " + std::to_string(t->level) + " (" +
             campus::level_label(t->level) + ")" + (note.empty() ? "" : ": " + note), &m);
-    notify("office", t->office, t->id, t->id + " escalated to " + campus::level_label(t->level) + " by faculty monitor.", "danger");
+    notify("office", t->office, t->id, t->id + " escalated to " + campus::level_label(t->level) + " by " + by + ".", "danger");
+    if (t->level == campus::MAX_LEVEL)
+        notify("role", "rector", t->id, "ESCALATED TO YOU: " + t->id + " (" + campus::category(t->category)->label + ", " +
+               t->location() + ", " + t->office + ")" + (note.empty() ? "" : ": " + note), "danger");
     save(*t);
     return t;
 }
@@ -563,15 +580,21 @@ std::vector<string> Engine::sla_check() {
         Ticket& t = **tp;
         t.deadline = n + campus::sla_hours(t.severity) * 3600.0;
         deadline_heap.push(t.deadline, tid);
-        if (t.level >= 3) { save(t); continue; }
+        if (t.level >= campus::MAX_LEVEL) { save(t); continue; }
         t.level += 1;
         history(t, "escalated", t.status, "Deadline missed by " + fmt1((n - t.due_at) / 3600) + " h → escalated to level " +
                 std::to_string(t.level) + " (" + campus::level_label(t.level) + ")", nullptr);
+        string what = tid + " (" + campus::category(t.category)->label + ", " + t.location() + ", " + t.office + ")";
         if (t.level == 2)
             notify("office", t.office, tid, "OVERDUE: " + tid + " escalated to Head of " + t.office + ".", "danger");
-        else
-            notify("role", "monitor", tid, "LEVEL 3: " + tid + " (" + campus::category(t.category)->label + ", " +
-                   t.location() + ") is still unresolved.", "danger");
+        else if (t.level == 3)
+            notify("role", "monitor", tid, "LEVEL 3: " + what + " is still unresolved.", "danger");
+        else {
+            notify("role", "rector", tid, "LEVEL 4 · RECTOR: " + what + " missed three deadlines, " +
+                   fmt1((n - t.due_at) / 3600) + " h overdue.", "danger");
+            notify("office", t.office, tid, tid + " is now on the Rector's desk: three deadlines missed.", "danger");
+            notify("role", "monitor", tid, "LEVEL 4: " + what + " has been escalated to the Rector.", "danger");
+        }
         save(t);
         escalated.push_back(tid);
     }
@@ -600,7 +623,151 @@ void Engine::tick() {
     std::lock_guard<std::recursive_mutex> g(mtx);
     refresh_priorities();
     sla_check();
+    send_reminders();
     dispatch();
+}
+
+// ---------------------------------------------------------------------------
+// 5b. oversight: department workload, escalating reminders, the Rector's view
+// ---------------------------------------------------------------------------
+namespace {
+string hours_text(double h) {
+    if (h < 1) return std::to_string((int)std::lround(h * 60)) + " min";
+    if (h < 48) return fmt1(round_to(h, h < 10 ? 1 : 0)) + " h";
+    return std::to_string((int)(h / 24)) + " d " + std::to_string((int)std::fmod(h, 24.0)) + " h";
+}
+}  // namespace
+
+Engine::OfficeLoad Engine::office_load(const string& office, double n) {
+    OfficeLoad L;
+    tickets.for_each([&](const string&, const TicketPtr& t) {
+        if (t->office != office) return;
+        if (t->status == "Resolved") ++L.waiting_confirm;
+        if (!t->is_open()) return;
+        ++L.open;
+        L.top_level = std::max(L.top_level, t->level);
+        if (t->level >= campus::MAX_LEVEL) ++L.at_rector;
+        if (n > t->due_at) { ++L.overdue; L.oldest_overdue = std::max(L.oldest_overdue, (n - t->due_at) / 3600); }
+        else if (t->due_at - n <= 6 * 3600) ++L.due_soon;
+    });
+    return L;
+}
+
+// Automatic reminders to each office. The more is overdue, the more often they come:
+//   nothing overdue -> every 12 h, something overdue -> every 4 h, 3+ overdue or monitor/Rector involved -> every 2 h.
+// When work piles up (3+ overdue) the Rector and the faculty monitor are told as well, at most twice a day.
+int Engine::send_reminders() {
+    std::lock_guard<std::recursive_mutex> g(mtx);
+    double n = now();
+    int sent = 0;
+    for (auto& o : campus::OFFICES) {
+        OfficeLoad L = office_load(o, n);
+        if (L.open == 0) continue;
+        bool severe = L.overdue >= 3 || L.top_level >= 3;
+        double every = severe ? 2 : L.overdue > 0 ? 4 : 12;
+        double last = std::stod(setting("remind:" + o, "-1e18"));
+        if (n - last >= every * 3600) {
+            string msg = "Reminder: " + std::to_string(L.open) + " open task" + (L.open == 1 ? "" : "s") + " for " + o;
+            if (L.overdue) msg += ", " + std::to_string(L.overdue) + " overdue (longest " + hours_text(L.oldest_overdue) + ")";
+            if (L.due_soon) msg += ", " + std::to_string(L.due_soon) + " due within 6 h";
+            msg += ".";
+            if (L.at_rector) msg += " " + std::to_string(L.at_rector) + " of them " + (L.at_rector == 1 ? "is" : "are") + " on the Rector's desk.";
+            else if (L.top_level >= 3) msg += " The faculty monitor is following these.";
+            notify("office", o, "", msg, severe ? "danger" : (L.overdue || L.due_soon) ? "warn" : "info");
+            set_setting("remind:" + o, std::to_string(n));
+            ++sent;
+        }
+        if (L.overdue >= 3 && n - std::stod(setting("pileup:" + o, "-1e18")) >= 12 * 3600) {
+            string msg = "Work is piling up at " + o + ": " + std::to_string(L.overdue) + " overdue of " + std::to_string(L.open) +
+                         " open, longest " + hours_text(L.oldest_overdue) + ". The office has been reminded.";
+            notify("role", "rector", "", msg, "warn");
+            notify("role", "monitor", "", msg, "warn");
+            set_setting("pileup:" + o, std::to_string(n));
+        }
+    }
+    return sent;
+}
+
+// A reminder sent by hand from the Rector or the faculty monitor.
+json Engine::remind(const User& from, const string& office, const string& note) {
+    std::lock_guard<std::recursive_mutex> g(mtx);
+    if (!campus::is_office(office)) throw EngineError("Unknown office");
+    double n = now();
+    if (n - std::stod(setting("manual:" + office, "-1e18")) < 10 * 60)
+        throw EngineError(office + " was reminded a few minutes ago");
+    OfficeLoad L = office_load(office, n);
+    string who = from.role == "rector" ? "the Rector" : from.name + " (faculty monitor)";
+    string msg = "Reminder from " + who + ": " + std::to_string(L.open) + " open, " + std::to_string(L.overdue) + " overdue";
+    if (L.overdue) msg += " (longest " + hours_text(L.oldest_overdue) + ")";
+    msg += ". Please update or resolve them.";
+    if (!trim(note).empty()) msg += " Note: " + trim(note).substr(0, 200);
+    notify("office", office, "", msg, "danger");
+    set_setting("manual:" + office, std::to_string(n));
+    dispatch();
+    return {{"office", office}, {"open", L.open}, {"overdue", L.overdue}, {"message", msg}};
+}
+
+// Everything leadership needs to see whether problems are really being solved, per department.
+json Engine::oversight() {
+    std::lock_guard<std::recursive_mutex> g(mtx);
+    double n = now(), day = 86400;
+    struct Agg { int resolved = 0, on_time = 0, reopened = 0, confirmed = 0, rated = 0, rating_sum = 0; double fix_h = 0, oldest_open = 0; };
+    dsa::HashMap<string, Agg> agg;
+    for (auto& o : campus::OFFICES) agg.put(o, Agg{});
+    std::vector<TicketPtr> delays;
+    int open = 0, overdue = 0, at_rector = 0, at_monitor = 0, waiting = 0, unconfirmed = 0;
+    double overdue_h = 0;
+    tickets.for_each([&](const string&, const TicketPtr& t) {
+        Agg* a = agg.find(t->office);
+        if (!a) return;
+        if (t->is_open()) {
+            ++open;
+            a->oldest_open = std::max(a->oldest_open, (n - t->created_at) / 3600);
+            if (t->level >= campus::MAX_LEVEL) ++at_rector; else if (t->level == 3) ++at_monitor;
+            if (n > t->due_at) { ++overdue; overdue_h += (n - t->due_at) / 3600; waiting += t->report_count; delays.push_back(t); }
+            if (t->status == "Reopened") ++a->reopened;
+        }
+        if (t->status == "Resolved") ++unconfirmed;
+        if (t->resolved_at && n - *t->resolved_at <= 30 * day) {
+            ++a->resolved; a->fix_h += (*t->resolved_at - t->created_at) / 3600;
+            if (*t->resolved_at <= t->due_at) ++a->on_time;
+            if (t->status == "Closed") ++a->confirmed;
+        }
+        if (t->rating) { ++a->rated; a->rating_sum += *t->rating; }
+    });
+    delays = dsa::merge_sort(delays, [](const TicketPtr& a, const TicketPtr& b) { return a->due_at < b->due_at; });
+    if (delays.size() > 15) delays.resize(15);
+
+    json reminders = db.query("SELECT recipient, message, level, created_at FROM notifications WHERE recipient_kind='office' AND message LIKE 'Reminder%' "
+                              "ORDER BY id DESC LIMIT 12");
+    json offices = json::array();
+    string worst; int worst_over = 0;
+    for (auto& o : campus::OFFICES) {
+        OfficeLoad L = office_load(o, n);
+        const Agg& a = *agg.find(o);
+        long long sent7 = db.one("SELECT COUNT(*) AS c FROM notifications WHERE recipient_kind='office' AND recipient=? AND message LIKE 'Reminder%' AND created_at>?",
+                                 {o, n - 7 * day})["c"].get<long long>();
+        if (L.overdue > worst_over) { worst_over = L.overdue; worst = o; }
+        offices.push_back({{"office", o}, {"open", L.open}, {"overdue", L.overdue}, {"due_soon", L.due_soon},
+                           {"longest_overdue_h", round_to(L.oldest_overdue, 1)}, {"oldest_open_h", round_to(a.oldest_open, 1)},
+                           {"at_rector", L.at_rector}, {"top_level", L.top_level}, {"waiting_confirm", L.waiting_confirm},
+                           {"reopened", a.reopened}, {"resolved_30d", a.resolved},
+                           {"sla_30d", a.resolved ? (int)std::lround(100.0 * a.on_time / a.resolved) : 100},
+                           {"confirmed_30d", a.confirmed},
+                           {"avg_fix_h", a.resolved ? round_to(a.fix_h / a.resolved, 1) : 0.0},
+                           {"rating", a.rated ? round_to((double)a.rating_sum / a.rated, 1) : 0.0},
+                           {"reminders_7d", sent7}});
+    }
+    json d;
+    d["now"] = n;
+    d["kpi"] = {{"open", open}, {"overdue", overdue}, {"at_rector", at_rector}, {"at_monitor", at_monitor},
+                {"students_waiting", waiting}, {"unconfirmed", unconfirmed},
+                {"avg_overdue_h", overdue ? round_to(overdue_h / overdue, 1) : 0.0}, {"worst_office", worst}, {"worst_overdue", worst_over}};
+    d["offices"] = offices;
+    d["delays"] = json::array();
+    for (auto& t : delays) { json s = summary(*t); s["overdue_h"] = round_to((n - t->due_at) / 3600, 1); s["age_h"] = round_to((n - t->created_at) / 3600, 1); d["delays"].push_back(s); }
+    d["reminders"] = reminders;
+    return d;
 }
 
 // ---------------------------------------------------------------------------
@@ -842,7 +1009,7 @@ json Engine::detail(const string& id, const User& viewer) {
     d["is_reporter"] = reporters.find(t->id)->contains(viewer.id);
     d["reporters"] = json::array();
     for (auto& [name, anon] : reporter_names(*t)) {
-        if (viewer.role == "monitor") d["reporters"].push_back(name + (anon ? " (anonymous)" : ""));
+        if (viewer.role == "monitor" || viewer.role == "rector") d["reporters"].push_back(name + (anon ? " (anonymous)" : ""));
         else d["reporters"].push_back(anon ? "Anonymous student" : name);
     }
     if (t->assigned_to) {

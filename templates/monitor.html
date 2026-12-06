@@ -96,7 +96,7 @@
 </div>
 {% endblock %}
 {% block scripts %}
-<script src="/static/vendor/chart.umd.min.js?v=20261206d"></script>
+<script src="/static/vendor/chart.umd.min.js?v=20261206e"></script>
 <script>
 let charts = {};
 function chartDefaults() {
@@ -227,7 +227,7 @@ function render(d) {
       <td><b>${esc(t.category_label)}</b><div class="muted" style="font-size:12px">${esc(t.location)}</div></td><td>${esc(t.office)}</td>
       <td>${t.level > 1 ? lvlBadge(t.level) : '<span class="tag">L1</span>'}</td>
       <td><span class="countdown" data-due="${t.due_at}">${dur(t.due_at - nowS())}</span></td>
-      <td>${t.level < 3 ? `<button class="btn sm" onclick="event.stopPropagation();esc1('${t.id}')">${icon('flame', 'sm')} Escalate</button>` : ''}</td></tr>`).join('')
+      <td>${t.level < 4 ? `<button class="btn sm" onclick="event.stopPropagation();esc1('${t.id}')">${icon('flame', 'sm')} Escalate</button>` : ''}</td></tr>`).join('')
       : `<tr><td colspan="6"><div class="empty">${icon('circle-check')}<div>No overdue tickets. Every office is on time.</div></div></td></tr>`) + '</tbody>';
 
   const tot = d.severity.reduce((s, x) => s + x.count, 0) || 1;

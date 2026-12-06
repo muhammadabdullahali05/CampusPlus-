@@ -25,9 +25,13 @@
   .undo-item{display:flex;justify-content:space-between;font-size:12.5px;padding:7px 10px;border-radius:6px;background:var(--surface-2);border:1px solid var(--border);margin-bottom:6px}
   .next-btn{width:100%;justify-content:center}
   @media(max-width:1100px){.sq{grid-template-columns:1fr}}
+  .remind{display:flex;gap:14px;align-items:center;padding:14px 18px;margin-bottom:16px;border-left:4px solid var(--acc)}
+  .remind .vi{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc)}
+  .remind b{font-size:15px}.remind p{margin:2px 0 0;font-size:13px;color:var(--text-2)}
 </style>
 {% endblock %}
 {% block content %}
+<div class="card remind hidden" id="remind"></div>
 <div class="grid g4" id="kpis">
   <div class="card kpi acc-info"><div class="k-l">Open tickets</div><div class="k-v" id="kOpen">0</div><div class="k-s">{{ me.office }}</div></div>
   <div class="card kpi acc-crit"><div class="k-l">Critical</div><div class="k-v" id="kCrit">0</div><div class="k-s">4-hour deadline</div></div>
@@ -91,11 +95,30 @@ async function load() {
       </div>`).join('') : `<div class="empty">${icon('circle-check')}<div>No open tickets for your office.</div></div>`;
     rowsIn($('#queue'));
   }
+  banner(d.load);
   drawHeap(d.heap);
   $('#undo').innerHTML = d.undo.length ? d.undo.slice(0, 6).map((u, i) => `<div class="undo-item"><span><span class="tid">${u.id}</span> was ${u.status}</span><span class="muted">${i === 0 ? 'Next to undo' : ''}</span></div>`).join('')
     : '<div class="muted" style="font-size:12.5px">No changes yet. Status changes you make appear here and can be undone.</div>';
   $('#undoBtn').disabled = !d.undo.length;
   $('#activity').innerHTML = d.activity.slice(0, 7).map(a => `<div style="padding:6px 0;border-bottom:1px solid var(--border)"><span class="tid">${a.ticket_id}</span> ${esc(a.note)}<div class="faint" style="font-size:11px">${esc(a.actor_name)} · ${ago(a.created_at)}</div></div>`).join('');
+}
+// reminder banner: the tone rises as work piles up, and staff can see who is watching
+function banner(L) {
+  const el = $('#remind');
+  if (!L || !L.open) return el.classList.add('hidden');
+  const hrs = v => v >= 48 ? `${Math.floor(v / 24)} days` : `${Math.round(v)} h`;
+  const [acc, ic, title] = L.at_rector ? ['var(--crit)', 'landmark', `${L.at_rector} of your tickets ${L.at_rector > 1 ? 'are' : 'is'} on the Rector's desk`]
+    : L.overdue >= 3 || L.top_level >= 3 ? ['var(--crit)', 'triangle-alert', `${L.overdue} tickets are overdue. The faculty monitor is following them`]
+    : L.overdue ? ['var(--high)', 'clock', `${L.overdue} ticket${L.overdue > 1 ? 's are' : ' is'} past the deadline`]
+    : L.due_soon ? ['var(--med)', 'timer', `${L.due_soon} ticket${L.due_soon > 1 ? 's are' : ' is'} due within 6 hours`]
+    : ['var(--info)', 'bell', `You have ${L.open} open task${L.open > 1 ? 's' : ''}`];
+  const parts = [`${L.open} open`];
+  if (L.overdue) parts.push(`${L.overdue} overdue (longest ${hrs(L.longest_overdue_h)})`);
+  if (L.due_soon) parts.push(`${L.due_soon} due within 6 h`);
+  const last = L.last_reminder && L.last_reminder.message ? ` Last reminder ${ago(L.last_reminder.created_at)}.` : '';
+  el.style.setProperty('--acc', acc);
+  el.innerHTML = `<div class="vi">${icon(ic)}</div><div><b>${esc(title)}</b><p>${parts.join(' · ')}. Unresolved tickets move up to the head of office, the faculty monitor and then the Rector each time a deadline is missed.${last}</p></div>`;
+  el.classList.remove('hidden');
 }
 function drawHeap(h) {
   const n = Math.min(h.length, 15), W = 460, svg = $('#heapSvg');

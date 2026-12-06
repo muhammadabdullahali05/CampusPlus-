@@ -4,8 +4,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sign in · CampusPulse NUTECH</title>
 <link rel="icon" href="/static/img/nutech_logo.png">
-<link rel="stylesheet" href="/static/css/app.css?v=20261206d">
-<link rel="stylesheet" href="/static/css/ui.css?v=20261206d">
+<link rel="stylesheet" href="/static/css/app.css?v=20261206e">
+<link rel="stylesheet" href="/static/css/ui.css?v=20261206e">
 <script>try{var d=document.documentElement;var T={light:['light',''],dark:['dark',''],emerald:['light','emerald'],ocean:['dark','ocean']},n=localStorage.getItem('cp-theme'),v=T[n]||T.light;d.dataset.theme=v[0];if(v[1])d.dataset.palette=v[1];if(!matchMedia('(prefers-reduced-motion: reduce)').matches)d.classList.add('lg-motion')}catch(e){document.documentElement.dataset.theme='light'}</script>
 <style>
   .auth{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(420px,.9fr)}
@@ -111,13 +111,14 @@
           <button data-u="electrical"><svg class="ic"><use href="#i-zap"/></svg><span>Electrical<small>Staff office</small></span></button>
           <button data-u="it"><svg class="ic"><use href="#i-wifi"/></svg><span>IT Services<small>Staff office</small></span></button>
           <button data-u="monitor"><svg class="ic"><use href="#i-gauge"/></svg><span>Dr. Imran Haider<small>Faculty monitor</small></span></button>
+          <button data-u="rector" style="grid-column:1/-1"><svg class="ic"><use href="#i-landmark"/></svg><span>Office of the Rector<small>Leadership oversight</small></span></button>
         </div>
         <div class="hint">Other staff accounts: housekeeping, security, hostel.</div>
       </div>
     </div>
   </section>
 </div>
-<script src="/static/vendor/motion-11.11.17.min.js?v=20261206d"></script>
+<script src="/static/vendor/motion-11.11.17.min.js?v=20261206e"></script>
 <script>
 document.querySelectorAll('.demo button').forEach(b => b.onclick = () => {
   document.getElementById('u').value = b.dataset.u; document.getElementById('p').value = 'demo123';

@@ -129,7 +129,7 @@ int sla_hours(int s) {
     switch (s) { case 4: return 4; case 3: return 24; case 2: return 72; default: return 168; }
 }
 std::string level_label(int l) {
-    switch (l) { case 1: return "Responsible office"; case 2: return "Head of office"; default: return "Faculty monitor"; }
+    switch (l) { case 1: return "Responsible office"; case 2: return "Head of office"; case 3: return "Faculty monitor"; default: return "Rector"; }
 }
 bool is_open_state(const std::string& s) { return s == "Open" || s == "Assigned" || s == "In Progress" || s == "Reopened"; }
 

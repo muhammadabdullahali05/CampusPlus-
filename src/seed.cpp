@@ -49,6 +49,7 @@ void create_users(Engine& e) {
         e.db.exec("INSERT INTO users(username,password_hash,name,role,office,title) VALUES(?,?,?,?,?,?)", {s.username, pw, s.name, "staff", s.extra, s.title});
     for (auto& m : MONITORS)
         e.db.exec("INSERT INTO users(username,password_hash,name,role,title) VALUES(?,?,?,?,?)", {m.username, pw, m.name, "monitor", m.title});
+    ensure_accounts(e);
 }
 
 void transition(Engine& e, Ticket& t, const string& status, double at, const User& actor) {
@@ -101,6 +102,14 @@ void play(Engine& e, Rng& rng, Ticket& t, const string& final_state, const User&
 struct Plan { User reporter; string category, building, spot; int severity; double hours_ago; int extra; string final_state, text; bool anon; };
 
 }  // namespace
+
+// Accounts added after the first release: created on start-up when an older database lacks them.
+void ensure_accounts(Engine& e) {
+    std::lock_guard<std::recursive_mutex> g(e.mtx);
+    if (!e.db.one("SELECT id FROM users WHERE username='rector'").is_null()) return;
+    e.db.exec("INSERT INTO users(username,password_hash,name,role,title) VALUES(?,?,?,?,?)",
+              {"rector", auth::hash_password(DEMO_PASSWORD), "Office of the Rector", "rector", "Rector · NUTECH (demo)"});
+}
 
 bool seed(Engine& e, unsigned rng_seed) {
     std::lock_guard<std::recursive_mutex> g(e.mtx);
