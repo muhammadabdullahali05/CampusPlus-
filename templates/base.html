@@ -6,23 +6,41 @@
 <meta name="csrf" content="{{ csrf }}">
 <title>{% block title %}CampusPulse{% endblock %} · CampusPulse NUTECH</title>
 <link rel="icon" href="/static/img/nutech_logo.png">
-<link rel="stylesheet" href="/static/css/app.css?v=20261206e">
-<link rel="stylesheet" href="/static/css/ui.css?v=20261206e">
-<script>try{var d=document.documentElement;var T={light:['light',''],dark:['dark',''],emerald:['light','emerald'],ocean:['dark','ocean']},n=localStorage.getItem('cp-theme'),v=T[n]||T.light;d.dataset.theme=v[0];if(v[1])d.dataset.palette=v[1];if(localStorage.getItem('cp-dsa')==='on')d.dataset.dsa='on';if(!matchMedia('(prefers-reduced-motion: reduce)').matches)d.classList.add('js-motion')}catch(e){document.documentElement.dataset.theme='light'}</script>
+<link rel="stylesheet" href="/static/css/app.css?v=20261207a">
+<link rel="stylesheet" href="/static/css/ui.css?v=20261207a">
+<link rel="stylesheet" href="/static/css/portal.css?v=20261207a">
+<script>(function(){try{var d=document.documentElement;var T={light:['light',''],dark:['dark',''],emerald:['light','emerald'],ocean:['dark','ocean']},n=localStorage.getItem('cp-theme'),v=T[n]||T.light;d.dataset.theme=v[0];if(v[1])d.dataset.palette=v[1];if(localStorage.getItem('cp-dsa')==='on')d.dataset.dsa='on';if(!matchMedia('(prefers-reduced-motion: reduce)').matches)d.classList.add('js-motion')}catch(e){document.documentElement.dataset.theme='light'}})();</script>
 {% block head %}{% endblock %}
 </head>
-<body class="app">
+<body class="app portal-{{ portal }}">
 {% include "_icons.html" %}
-<div class="uni-bar"><b>NUTECH</b><span>National University of Technology, Islamabad</span><span class="sp"></span><span class="hide-s">Campus Facilities Reporting</span><a href="/guide">Campus Guide</a></div>
+<div class="uni-bar"><b>NUTECH</b><span>National University of Technology, Islamabad</span><span class="sp"></span><span class="portal-tag">{% if portal == "admin" %}Admin portal{% else %}Student portal{% endif %}</span><span class="hide-s">Campus Facilities Reporting</span><a href="/guide">Campus Guide</a></div>
+{% if portal == "admin" %}
+<div class="adm">
+<aside class="adm-side" aria-label="Admin portal">
+  <a class="adm-brand" href="/"><img src="/static/img/nutech_logo.png" alt="NUTECH"><span><b>CampusPulse</b><small>Admin portal</small></span></a>
+  <div class="adm-who"><span class="avatar">{{ me.initials }}</span><div><b>{{ me.name }}</b><small>{{ role_label }}</small></div></div>
+  <nav class="adm-nav" aria-label="Admin navigation">
+    {% for n in nav %}{% if n.section != "" %}<div class="sec">{{ n.section }}</div>{% endif %}<a href="{{ n.href }}" class="{% if n.on %}on{% endif %}" {% if n.on %}aria-current="page"{% endif %}><svg class="ic"><use href="#i-{{ n.icon }}"/></svg><span>{{ n.label }}</span>{% if n.href == "/staff" %}<em class="side-alarm hidden" id="sideAlarm">0</em>{% endif %}</a>{% endfor %}
+  </nav>
+  <div class="adm-ladder" title="How an unresolved issue moves up">
+    <div class="sec">Escalation ladder</div>
+    <ol><li><i>L1</i>Office</li><li><i>L2</i>Head of office</li><li><i>L3</i>Faculty monitor</li><li><i class="r">L4</i>Rector</li></ol>
+  </div>
+</aside>
+<div class="adm-main">
+{% endif %}
 
 <header class="topbar">
   <a class="brand" href="/" aria-label="CampusPulse home">
     <img class="brand-logo" src="/static/img/nutech_logo.png" alt="NUTECH">
     <span class="brand-t"><b>CampusPulse</b></span>
   </a>
+  {% if portal == "admin" %}<div class="adm-top-t"><span class="pill-admin"><svg class="ic sm"><use href="#i-shield"/></svg>Admin portal</span><span class="muted">{{ role_label }}</span></div>
+  {% else %}<span class="pill-student"><svg class="ic sm"><use href="#i-graduation-cap"/></svg>Student</span>
   <nav class="nav tabs" aria-label="Primary">
     {% for n in nav %}<a href="{{ n.href }}" data-icon="{{ n.icon }}" class="{% if n.on %}on{% endif %}" {% if n.on %}aria-current="page"{% endif %}>{{ n.label }}</a>{% endfor %}
-  </nav>
+  </nav>{% endif %}
   <div class="top-r">
     <form class="top-search" action="/tickets" role="search">
       <svg class="ic"><use href="#i-search"/></svg><input name="q" placeholder="Search tickets" autocomplete="off" aria-label="Search tickets">
@@ -59,6 +77,7 @@
   </div>
 </header>
 
+{% if portal == "admin" %}<div class="alarm-bar hidden" id="alarmBar" role="alert"></div>{% endif %}
 <main class="content">
   <div class="phead" data-reveal>
     <div class="phead-t">
@@ -75,12 +94,14 @@
   {% block content %}{% endblock %}
   <footer class="foot"><span>CampusPulse · National University of Technology, Islamabad</span><span>DSA Project · M. Abdullah Ali &amp; A. Faheem Qasim</span></footer>
 </main>
+{% if portal == "admin" %}</div></div>{% endif %}
 <div class="toasts" id="toasts"></div>
 <script>window.ME = {{ me_json }};</script>
-<script src="/static/vendor/motion-11.11.17.min.js?v=20261206e"></script>
-<script src="/static/js/app.js?v=20261206e"></script>
-<script src="/static/js/iso.js?v=20261206e"></script>
-<script src="/static/js/ui.js?v=20261206e"></script>
+<script src="/static/vendor/motion-11.11.17.min.js?v=20261207a"></script>
+<script src="/static/js/app.js?v=20261207a"></script>
+<script src="/static/js/iso.js?v=20261207a"></script>
+<script src="/static/js/ui.js?v=20261207a"></script>
+{% if portal == "admin" %}<script src="/static/js/admin.js?v=20261207a"></script>{% endif %}
 {% block scripts %}{% endblock %}
 </body>
 </html>

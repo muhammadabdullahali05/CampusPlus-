@@ -198,29 +198,39 @@ int main(int argc, char** argv) {
         d["offices"] = escape_all(campus::OFFICES);
         // navigation for the top tabs and the dock, by role
         json nav = json::array();
-        auto link = [&](const char* href, const char* label, const char* icon, const char* ep) {
-            nav.push_back({{"href", href}, {"label", label}, {"icon", icon}, {"on", endpoint == ep}});
+        string section;
+        auto link = [&](const char* href, const char* label, const char* icon, const char* ep, const char* sec = "") {
+            nav.push_back({{"href", href}, {"label", label}, {"icon", icon}, {"on", endpoint == ep}, {"section", sec != section ? sec : ""}});
+            section = sec;
         };
         const string& role = c.user->role;
-        if (role == "student") {
+        // two portals: students get the Student portal, every office, the faculty monitor and the Rector get the Admin portal
+        bool admin = role != "student";
+        if (!admin) {
             link("/student", "My Tickets", "house", "student_home");
             link("/report", "Report", "plus", "report_page");
             link("/tickets", "Campus Issues", "list-checks", "tickets_page");
-        } else if (role == "staff") {
-            link("/staff", "Work Queue", "inbox", "staff_home");
-            link("/tickets", "All Tickets", "list-checks", "tickets_page");
-        } else if (role == "rector") {
-            link("/rector", "Oversight", "landmark", "rector_home");
-            link("/tickets", "All Tickets", "list-checks", "tickets_page");
+            link("/guide", "Campus Guide", "navigation", "guide_page");
+            link("/map", "Live Map", "map", "map_page");
+            link("/lab", "DSA Lab", "cpu", "lab_page");
         } else {
-            link("/monitor", "Dashboard", "layout-dashboard", "monitor_home");
-            link("/oversight", "Oversight", "landmark", "rector_home");
-            link("/tickets", "All Tickets", "list-checks", "tickets_page");
+            if (role == "rector") {
+                link("/rector", "Rector oversight", "landmark", "rector_home", "Leadership");
+                link("/monitor", "Operations dashboard", "layout-dashboard", "monitor_home", "Leadership");
+            } else if (role == "monitor") {
+                link("/monitor", "Operations dashboard", "layout-dashboard", "monitor_home", "Leadership");
+                link("/oversight", "Rector oversight", "landmark", "rector_home", "Leadership");
+            } else {
+                link("/staff", "Work queue", "inbox", "staff_home", "My office");
+            }
+            link("/tickets", "All tickets", "list-checks", "tickets_page", "Issues");
+            link("/guide", "Campus guide", "navigation", "guide_page", "Campus");
+            link("/map", "Live map", "map", "map_page", "Campus");
+            link("/lab", "DSA Lab", "cpu", "lab_page", "Course project");
         }
-        link("/guide", "Campus Guide", "navigation", "guide_page");
-        link("/map", "Live Map", "map", "map_page");
-        link("/lab", "DSA Lab", "cpu", "lab_page");
         d["nav"] = nav;
+        d["portal"] = admin ? "admin" : "student";
+        d["role_label"] = role == "student" ? "Student" : role == "staff" ? c.user->office + " office" : role == "monitor" ? "Faculty monitor" : "Rector";
         json cats = json::array();
         for (auto& k : campus::CATEGORIES) cats.push_back({{"key", k.key}, {"label", k.label}});
         d["categories"] = escape_all(cats);
@@ -241,11 +251,15 @@ int main(int argc, char** argv) {
             if (!c.csrf_ok) return with_cookie(err("Invalid CSRF token"), c.token);
             if (!c.user) {
                 if (api) return with_cookie(err("Please log in", 401), c.token);
-                return with_cookie(redirect("/login?next=" + req.url), c.token);
+                string u = req.url;
+                bool adm = u.rfind("/staff", 0) == 0 || u.rfind("/monitor", 0) == 0 || u.rfind("/rector", 0) == 0 ||
+                           u.rfind("/oversight", 0) == 0 || u.rfind("/admin", 0) == 0;
+                bool stu = u.rfind("/student", 0) == 0 || u.rfind("/report", 0) == 0;
+                return with_cookie(redirect(string(adm ? "/admin/login" : stu ? "/student/login" : "/login") + "?next=" + u), c.token);
             }
             if (!roles.empty() && std::find(roles.begin(), roles.end(), c.user->role) == roles.end()) {
                 if (api) return err("Not allowed for your role", 403);
-                return crow::response(403, "Forbidden: this page is for another role.");
+                return with_cookie(redirect("/"), c.token);   // a page of the other portal: go to your own home
             }
             try { return with_cookie(h(req, c), c.token); }
             catch (const EngineError& e) { return err(e.what()); }
@@ -285,10 +299,12 @@ int main(int argc, char** argv) {
     });
 
     // ----------------------------------------------------------------- auth pages
-    CROW_ROUTE(app, "/login").methods("GET"_method, "POST"_method)([&](const crow::request& req) {
+    // Sign-in. /login is the portal chooser; /student/login and /admin/login are the two portals.
+    // Each portal only accepts its own accounts, so a student cannot sign in to the Admin portal.
+    auto login = [&](const crow::request& req, const string& portal) {
         Ctx c = context(req);
         string next = qparam(req, "next");
-        if (req.method == crow::HTTPMethod::Post) {
+        if (req.method == crow::HTTPMethod::Post && !portal.empty()) {
             crow::query_string f("?" + req.body);
             string u = f.get("username") ? f.get("username") : "", p = f.get("password") ? f.get("password") : "";
             for (auto& ch : u) ch = (char)std::tolower((unsigned char)ch);
@@ -296,25 +312,41 @@ int main(int argc, char** argv) {
             json row;
             { std::lock_guard<std::recursive_mutex> g(engine.mtx); row = engine.db.one("SELECT * FROM users WHERE username=?", {u}); }
             if (c.csrf_ok && !row.is_null() && auth::check_password(row["password_hash"].get<string>(), p)) {
-                sessions.drop(c.token);
-                string token = auth::random_token(24);
-                Session s; s.uid = row["id"].get<long long>(); s.csrf = auth::random_token(16);
-                sessions.store(token, s);
-                bool safe = !next.empty() && next[0] == '/' && (next.size() < 2 || next[1] != '/');
-                return with_cookie(redirect(safe ? next : "/"), token);
+                bool is_student = row["role"].get<string>() == "student";
+                if (is_student != (portal == "student")) {
+                    c.s.flash = is_student ? "This is a student account. Please sign in through the Student portal."
+                                           : "This is a staff account. Please sign in through the Admin portal.";
+                } else {
+                    sessions.drop(c.token);
+                    string token = auth::random_token(24);
+                    Session s; s.uid = row["id"].get<long long>(); s.csrf = auth::random_token(16);
+                    sessions.store(token, s);
+                    bool safe = !next.empty() && next[0] == '/' && (next.size() < 2 || next[1] != '/');
+                    return with_cookie(redirect(safe ? next : "/"), token);
+                }
+            } else {
+                c.s.flash = "Incorrect username or password.";
             }
-            c.s.flash = "Incorrect username or password.";
         }
-        json d = {{"csrf", c.s.csrf}, {"flash", html_escape(c.s.flash)}, {"app", APP_NAME}};
+        json d = {{"csrf", c.s.csrf}, {"flash", html_escape(c.s.flash)}, {"app", APP_NAME}, {"portal", portal},
+                  {"next", html_escape(next)}};
         c.s.flash.clear();
         sessions.store(c.token, c.s);
         crow::response r(200, env.render_file("login.html", d));
         r.set_header("Content-Type", "text/html; charset=utf-8");
         return with_cookie(std::move(r), c.token);
-    });
+    };
+    CROW_ROUTE(app, "/login").methods("GET"_method, "POST"_method)([&](const crow::request& req) { return login(req, ""); });
+    CROW_ROUTE(app, "/student/login").methods("GET"_method, "POST"_method)([&](const crow::request& req) { return login(req, "student"); });
+    CROW_ROUTE(app, "/admin/login").methods("GET"_method, "POST"_method)([&](const crow::request& req) { return login(req, "admin"); });
+    CROW_ROUTE(app, "/admin")(page({"staff", "monitor", "rector"}, [&](const crow::request&, Ctx& c) {
+        const string& r = c.user->role;
+        return redirect(r == "staff" ? "/staff" : r == "rector" ? "/rector" : "/monitor");
+    }));
     CROW_ROUTE(app, "/logout")([&](const crow::request& req) {
         Ctx c = context(req);
         sessions.drop(c.token);
+        if (c.user) return redirect(c.user->role == "student" ? "/student/login" : "/admin/login");
         return redirect("/login");
     });
     CROW_ROUTE(app, "/")(page({}, [&](const crow::request&, Ctx& c) {
@@ -345,7 +377,7 @@ int main(int argc, char** argv) {
     CROW_ROUTE(app, "/report")(page({"student"}, [&](const crow::request&, Ctx& c) { return render("report.html", c, "report_page"); }));
     CROW_ROUTE(app, "/tickets")(page({}, [&](const crow::request&, Ctx& c) { return render("tickets.html", c, "tickets_page"); }));
     CROW_ROUTE(app, "/staff")(page({"staff"}, [&](const crow::request&, Ctx& c) { return render("staff.html", c, "staff_home"); }));
-    CROW_ROUTE(app, "/monitor")(page({"monitor"}, [&](const crow::request&, Ctx& c) { return render("monitor.html", c, "monitor_home"); }));
+    CROW_ROUTE(app, "/monitor")(page({"monitor", "rector"}, [&](const crow::request&, Ctx& c) { return render("monitor.html", c, "monitor_home"); }));
     CROW_ROUTE(app, "/rector")(page({"rector"}, [&](const crow::request&, Ctx& c) { return render("rector.html", c, "rector_home"); }));
     CROW_ROUTE(app, "/oversight")(page({"monitor"}, [&](const crow::request&, Ctx& c) { return render("rector.html", c, "rector_home"); }));
     CROW_ROUTE(app, "/map")(page({}, [&](const crow::request&, Ctx& c) {
@@ -395,7 +427,7 @@ int main(int argc, char** argv) {
         })(req);
     });
 
-    CROW_ROUTE(app, "/monitor/export.csv")(page({"monitor"}, [&](const crow::request&, Ctx&) {
+    CROW_ROUTE(app, "/monitor/export.csv")(page({"monitor", "rector"}, [&](const crow::request&, Ctx&) {
         auto csv = [](const string& s) {
             if (s.find_first_of(",\"\n") == string::npos) return s;
             string o = "\""; for (char ch : s) { if (ch == '"') o += '"'; o += ch; } return o + "\"";
@@ -530,7 +562,7 @@ int main(int argc, char** argv) {
     CROW_ROUTE(app, "/api/tickets/<string>")([&](const crow::request& req, string tid) {
         return api({}, [&](const crow::request&, Ctx& c) { return json_resp(engine.detail(upper(tid), *c.user)); })(req);
     });
-    CROW_ROUTE(app, "/api/dashboard")(api({"monitor", "staff"}, [&](const crow::request&, Ctx&) {
+    CROW_ROUTE(app, "/api/dashboard")(api({"monitor", "staff", "rector"}, [&](const crow::request&, Ctx&) {
         std::lock_guard<std::recursive_mutex> g(engine.mtx);
         json d = engine.dashboard();
         d["activity"] = engine.activity(12);
@@ -594,6 +626,15 @@ int main(int argc, char** argv) {
     CROW_ROUTE(app, "/api/remind").methods("POST"_method)(api({"monitor", "rector"}, [&](const crow::request& req, Ctx& c) {
         json f = body(req);
         return ok(engine.remind(*c.user, f.value("office", ""), f.value("note", "")));
+    }));
+    CROW_ROUTE(app, "/api/alarms")(api({"staff", "monitor", "rector"}, [&](const crow::request&, Ctx& c) {
+        return json_resp({{"alarms", engine.alarms(c.user->role == "staff" ? c.user->office : "")},
+                          {"hours", Engine::ALARM_HOURS}, {"now", engine.now()}});
+    }));
+    CROW_ROUTE(app, "/api/alarms/ack").methods("POST"_method)(api({"staff"}, [&](const crow::request&, Ctx& c) {
+        int n = engine.ack_alarms(*c.user);
+        engine.dispatch();
+        return ok({{"acknowledged", n}});
     }));
     CROW_ROUTE(app, "/api/time-warp").methods("POST"_method)(api({"monitor"}, [&](const crow::request& req, Ctx&) {
         json f = body(req);

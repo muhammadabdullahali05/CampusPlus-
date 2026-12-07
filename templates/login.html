@@ -2,11 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sign in · CampusPulse NUTECH</title>
+<title>{% if portal == "admin" %}Admin portal{% else %}{% if portal == "student" %}Student portal{% else %}Sign in{% endif %}{% endif %} · CampusPulse NUTECH</title>
 <link rel="icon" href="/static/img/nutech_logo.png">
-<link rel="stylesheet" href="/static/css/app.css?v=20261206e">
-<link rel="stylesheet" href="/static/css/ui.css?v=20261206e">
-<script>try{var d=document.documentElement;var T={light:['light',''],dark:['dark',''],emerald:['light','emerald'],ocean:['dark','ocean']},n=localStorage.getItem('cp-theme'),v=T[n]||T.light;d.dataset.theme=v[0];if(v[1])d.dataset.palette=v[1];if(!matchMedia('(prefers-reduced-motion: reduce)').matches)d.classList.add('lg-motion')}catch(e){document.documentElement.dataset.theme='light'}</script>
+<link rel="stylesheet" href="/static/css/app.css?v=20261207a">
+<link rel="stylesheet" href="/static/css/ui.css?v=20261207a">
+<link rel="stylesheet" href="/static/css/portal.css?v=20261207a">
+<script>(function(){try{var d=document.documentElement;var T={light:['light',''],dark:['dark',''],emerald:['light','emerald'],ocean:['dark','ocean']},n=localStorage.getItem('cp-theme'),v=T[n]||T.light;d.dataset.theme=v[0];if(v[1])d.dataset.palette=v[1];if(!matchMedia('(prefers-reduced-motion: reduce)').matches)d.classList.add('lg-motion')}catch(e){document.documentElement.dataset.theme='light'}})();</script>
 <style>
   .auth{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(420px,.9fr)}
   /* left: the institution, on NUTECH forest green, with the real campus plan */
@@ -70,7 +71,7 @@
   @media (prefers-reduced-motion:reduce){.lg-motion .lg-in{opacity:1}}
 </style>
 </head>
-<body class="login">
+<body class="login p-{% if portal == "" %}choose{% else %}{{ portal }}{% endif %}">
 {% include "_icons.html" %}
 <div class="auth">
   <section class="auth-l">
@@ -79,7 +80,17 @@
     <div class="lg-top lg-in"><img src="/static/img/nutech_logo.png" alt="NUTECH">
       <div><b>National University of Technology</b><small>IJP Road, Islamabad</small></div></div>
     <div class="lg-copy">
-      <div class="lg-eyebrow lg-in">Campus facilities</div>
+      {% if portal == "admin" %}
+      <div class="lg-eyebrow lg-in">Admin portal</div>
+      <h1 class="lg-in">Every issue, every office, every delay.</h1>
+      <p class="lg-in">Offices work through their queues, the faculty monitor follows the deadlines, and the Rector sees which department is late and for how long.</p>
+      <div class="lg-facts lg-in">
+        <div><b><svg class="ic"><use href="#i-inbox"/></svg>Work queues</b><small>Most urgent first</small></div>
+        <div><b><svg class="ic"><use href="#i-alarm-clock"/></svg>24-hour alarm</b><small>Until it is resolved</small></div>
+        <div><b><svg class="ic"><use href="#i-landmark"/></svg>Rector oversight</b><small>Who is late, and by how long</small></div>
+      </div>
+      {% else %}
+      <div class="lg-eyebrow lg-in">{% if portal == "student" %}Student portal{% else %}Campus facilities{% endif %}</div>
       <h1 class="lg-in">CampusPulse</h1>
       <p class="lg-in">Report a broken light, a water leak or slow Wi-Fi, follow it until it is fixed, and find your way around the NUTECH campus.</p>
       <div class="lg-facts lg-in">
@@ -87,14 +98,30 @@
         <div><b><svg class="ic"><use href="#i-timer"/></svg>Track</b><small>Status and deadline</small></div>
         <div><b><svg class="ic"><use href="#i-navigation"/></svg>Navigate</b><small>Walking routes on campus</small></div>
       </div>
+      {% endif %}
     </div>
     <div class="lg-foot lg-in">DSA Project · Muhammad Abdullah Ali (F25609048) · Abdullah Faheem Qasim (F25609030) · Instructor: Ma'am Tabinda</div>
   </section>
   <section class="auth-r">
     <div class="lg-tools"><button class="iconbtn" id="tTheme" type="button" data-tip="Change theme" aria-label="Change colour theme"><svg class="ic"><use href="#i-sun"/></svg></button></div>
     <div class="box">
+      {% if portal == "" %}
+      <h2 class="lg-in">Welcome to CampusPulse</h2>
+      <div class="sub lg-in">Choose your portal to sign in.</div>
+      <div class="portals">
+        <a class="portal-card lg-in" href="/student/login"><span class="pi"><svg class="ic"><use href="#i-graduation-cap"/></svg></span>
+          <span><b>Student portal</b><small>Report a problem on campus and follow it until it is fixed.</small>
+          <ul><li>Report in a minute</li><li>Track the deadline</li><li>Confirm the fix</li></ul></span>
+          <svg class="ic"><use href="#i-chevron-right"/></svg></a>
+        <a class="portal-card adm-c lg-in" href="/admin/login"><span class="pi"><svg class="ic"><use href="#i-shield"/></svg></span>
+          <span><b>Admin portal</b><small>For university offices, the faculty monitor and the Rector.</small>
+          <ul><li>Work queues</li><li>24-hour alarms</li><li>Rector oversight</li></ul></span>
+          <svg class="ic"><use href="#i-chevron-right"/></svg></a>
+      </div>
+      {% else %}
+      <span class="portal-badge {{ portal }} lg-in">{% if portal == "admin" %}<svg class="ic sm"><use href="#i-shield"/></svg>Admin portal{% else %}<svg class="ic sm"><use href="#i-graduation-cap"/></svg>Student portal{% endif %}</span>
       <h2 class="lg-in">Sign in</h2>
-      <div class="sub lg-in">Use your NUTECH campus account.</div>
+      <div class="sub lg-in">{% if portal == "admin" %}For office staff, the faculty monitor and the Rector.{% else %}Use your NUTECH student account.{% endif %}</div>
       {% if length(flash) > 0 %}<div class="flash">{{ flash }}</div>{% endif %}
       <form method="post" id="f" class="lg-in">
         <input type="hidden" name="csrf" value="{{ csrf }}">
@@ -105,21 +132,28 @@
       <div class="demo lg-in">
         <h4>Demo accounts · password <span class="kbd">demo123</span></h4>
         <div class="demo-list">
+          {% if portal == "student" %}
           <button data-u="ali"><svg class="ic"><use href="#i-graduation-cap"/></svg><span>M. Abdullah Ali<small>Student</small></span></button>
           <button data-u="faheem"><svg class="ic"><use href="#i-graduation-cap"/></svg><span>A. Faheem Qasim<small>Student</small></span></button>
-          <button data-u="maintenance"><svg class="ic"><use href="#i-wrench"/></svg><span>Maintenance<small>Staff office</small></span></button>
-          <button data-u="electrical"><svg class="ic"><use href="#i-zap"/></svg><span>Electrical<small>Staff office</small></span></button>
-          <button data-u="it"><svg class="ic"><use href="#i-wifi"/></svg><span>IT Services<small>Staff office</small></span></button>
-          <button data-u="monitor"><svg class="ic"><use href="#i-gauge"/></svg><span>Dr. Imran Haider<small>Faculty monitor</small></span></button>
+          <button data-u="student" style="grid-column:1/-1"><svg class="ic"><use href="#i-graduation-cap"/></svg><span>Demo Student<small>Student</small></span></button>
+          {% else %}
           <button data-u="rector" style="grid-column:1/-1"><svg class="ic"><use href="#i-landmark"/></svg><span>Office of the Rector<small>Leadership oversight</small></span></button>
+          <button data-u="monitor"><svg class="ic"><use href="#i-gauge"/></svg><span>Dr. Imran Haider<small>Faculty monitor</small></span></button>
+          <button data-u="maintenance"><svg class="ic"><use href="#i-wrench"/></svg><span>Maintenance<small>Office</small></span></button>
+          <button data-u="electrical"><svg class="ic"><use href="#i-zap"/></svg><span>Electrical<small>Office</small></span></button>
+          <button data-u="it"><svg class="ic"><use href="#i-wifi"/></svg><span>IT Services<small>Office</small></span></button>
+          {% endif %}
         </div>
-        <div class="hint">Other staff accounts: housekeeping, security, hostel.</div>
+        {% if portal == "admin" %}<div class="hint">Other offices: housekeeping, security, hostel.</div>{% endif %}
       </div>
+      <a class="switch-portal lg-in" href="/login"><svg class="ic sm"><use href="#i-corner-up-left"/></svg>Switch portal</a>
+      {% endif %}
     </div>
   </section>
 </div>
-<script src="/static/vendor/motion-11.11.17.min.js?v=20261206e"></script>
+<script src="/static/vendor/motion-11.11.17.min.js?v=20261207a"></script>
 <script>
+if (document.getElementById('f')) {
 document.querySelectorAll('.demo button').forEach(b => b.onclick = () => {
   document.getElementById('u').value = b.dataset.u; document.getElementById('p').value = 'demo123';
   document.querySelector('.submit').classList.add('busy'); document.getElementById('f').submit();
@@ -132,6 +166,7 @@ document.getElementById('pwEye').onclick = function () {
   this.querySelector('use').setAttribute('href', show ? '#i-check' : '#i-eye-off');
   this.dataset.tip = show ? 'Hide password' : 'Show password'; this.setAttribute('aria-label', this.dataset.tip);
 };
+}
 /* entrance: copy and form rise in, the walking route is drawn across the real campus plan */
 (function () {
   const d = document.documentElement, M = window.Motion;

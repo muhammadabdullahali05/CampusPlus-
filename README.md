@@ -39,11 +39,16 @@ The first run creates `instance/campuspulse.db` and fills it with about 120 real
 | Faculty monitor | `monitor` | Director Facilities |
 | Rector | `rector` | Office of the Rector (leadership oversight) |
 
-The login page has one-click buttons for the main accounts.
+There are **two portals**. Open `http://localhost:5000/login` and choose one:
+
+- **Student portal** (`/student/login`): students report and track issues.
+- **Admin portal** (`/admin/login`): the offices, the faculty monitor and the Rector, with a sidebar layout. The Rector's oversight page and the operations dashboard live here.
+
+Each portal only accepts its own accounts, and each sign-in page has one-click buttons for its demo accounts.
 
 ### Tests
 
-21 GoogleTest tests in `tests/`. Each data structure is checked against the C++ standard library (`std::map`, `std::priority_queue`, `std::sort`, `std::lower_bound`, and Bellman-Ford for Dijkstra). Integration tests cover the full report → merge → route → escalate → resolve → undo → reopen → confirm flow, SLA escalation with the time machine up to the Rector, automatic and manual reminders, the oversight report, upgrading an older database, restart recovery, search and the dashboard, and that every place on the campus map is reachable.
+22 GoogleTest tests in `tests/`. Each data structure is checked against the C++ standard library (`std::map`, `std::priority_queue`, `std::sort`, `std::lower_bound`, and Bellman-Ford for Dijkstra). Integration tests cover the full report → merge → route → escalate → resolve → undo → reopen → confirm flow, SLA escalation with the time machine up to the Rector, automatic and manual reminders, the 24-hour alarm, the oversight report, upgrading an older database, restart recovery, search and the dashboard, and that every place on the campus map is reachable.
 
 ---
 
@@ -52,9 +57,9 @@ The login page has one-click buttons for the main accounts.
 | Role | Pages |
 |---|---|
 | **Student** | Report an issue (category tiles, Trie autocomplete for the location, severity, anonymous option, live routing preview and priority formula, duplicate warning). My Tickets (progress, confirm and rate, or reopen). Campus Issues board with “me too”. |
-| **Office staff** | Work queue ordered by the office's max-heap, “Take the most urgent ticket”, one-click status changes, live heap diagram, undo stack. |
+| **Office staff** | A **24-hour alarm** on every page: anything still unresolved a day after it was reported makes a flashing red bar and a siren sound until someone presses Acknowledge (it rings again an hour later if still open, and clears only when the issue is resolved). Work queue ordered by the office's max-heap, “Take the most urgent ticket”, one-click status changes, live heap diagram, undo stack. |
 | **Faculty monitor** | Operations dashboard (KPIs, campus health gauge, 14-day trend, report heatmap, category donut, hotspots, escalations, office load, live activity), manual escalation and reassignment, monthly CSV export, and a **time machine** that fast-forwards the clock to show SLA escalation live. |
-| **Rector** | **Oversight** page: a plain verdict (are problems being solved?), unresolved and overdue counts, tickets on the Rector's desk, students waiting, fixes not yet confirmed by students, a department accountability table (open, overdue, longest delay, on-time rate, average fix time, student-confirmed fixes, reopened, reminders sent), the longest delays with an Escalate button, a **Remind** button per department and the reminder log. The faculty monitor sees the same page under *Oversight*. |
+| **Rector** | **Oversight** page: a plain verdict (are problems being solved?), unresolved and overdue counts, tickets on the Rector's desk, students waiting, fixes not yet confirmed by students, a department accountability table (open, overdue, longest delay, on-time rate, average fix time, student-confirmed fixes, reopened, reminders sent), the longest delays with an Escalate button, a **Remind** button per department and the reminder log. The Rector can also open the operations dashboard. The faculty monitor sees the oversight page too. |
 | **Everyone** | **Campus Guide** (real NUTECH map, search, walking directions), Live Campus Map (open issues per building, animated Dijkstra to the nearest team), the **DSA Lab** and a **Ctrl + K** command palette. |
 
 ### Design

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Dashboard{% endblock %}
-{% block crumb %}Faculty monitor{% endblock %}
+{% block crumb %}{% if me.role == "rector" %}Office of the Rector{% else %}Faculty monitor{% endif %}{% endblock %}
 {% block heading %}Campus Operations Dashboard{% endblock %}
 {% block head %}
 <style>
@@ -29,13 +29,13 @@
 </style>
 {% endblock %}
 {% block content %}
-<div class="card warp" style="margin-bottom:16px">
+{% if me.role == "monitor" %}<div class="card warp" style="margin-bottom:16px">
   <div style="flex:1;min-width:240px"><b style="font-weight:600">Demo clock</b><div class="muted" style="font-size:12.5px">Move the clock forward to test deadline escalation. <span class="dsa-chip">SLA min-heap</span></div></div>
   <span class="tag" id="simNow">+0 h</span>
   <div class="seg"><button data-warp="1">+1 hour</button><button data-warp="6">+6 hours</button><button data-warp="24">+1 day</button></div>
   <button class="btn sm ghost" id="warpReset"><svg class="ic sm"><use href="#i-rotate-ccw"/></svg> Real time</button>
   <a class="btn sm" href="/monitor/export.csv"><svg class="ic sm"><use href="#i-download"/></svg> Monthly report (CSV)</a>
-</div>
+</div>{% endif %}
 
 <section class="grid g4" id="kpis">
   <div class="card kpi acc-info"><div class="k-l">Open tickets</div><div class="k-v"><span id="kOpen">0</span></div><div class="k-s" id="kOpenS">&nbsp;</div></div>
@@ -96,7 +96,7 @@
 </div>
 {% endblock %}
 {% block scripts %}
-<script src="/static/vendor/chart.umd.min.js?v=20261206e"></script>
+<script src="/static/vendor/chart.umd.min.js?v=20261207a"></script>
 <script>
 let charts = {};
 function chartDefaults() {
@@ -171,7 +171,7 @@ function donut(cats) {
 let first = true;
 function render(d) {
   const k = d.kpi;
-  $('#simNow').textContent = (d.offset_hours >= 0 ? '+' : '') + d.offset_hours + ' h';
+  if ($('#simNow')) $('#simNow').textContent = (d.offset_hours >= 0 ? '+' : '') + d.offset_hours + ' h';
   const upd = (id, v, o) => { const el = $(id); if (+el.dataset.v !== v) countUp(el, v, o); };
   upd('#kOpen', k.open); upd('#kSla', k.sla); upd('#kOver', k.overdue); upd('#kRate', k.rating, {dec: 1});
   upd('#hAvg', k.avg_hours, {dec: 1}); upd('#hWeek', k.resolved_7d); upd('#hMerged', k.merged);
@@ -245,7 +245,7 @@ $$('[data-warp]').forEach(b => b.onclick = async () => {
   toast(`Clock moved forward ${b.dataset.warp} h`, r.escalated.length ? `${r.escalated.length} ticket(s) escalated: ${r.escalated.slice(0, 5).join(', ')}` : 'No deadlines passed.', r.escalated.length ? 'danger' : 'info');
   load(); pollNotifications();
 });
-$('#warpReset').onclick = async () => { await api('/api/time-reset', {}); toast('Clock reset', 'Back to real time.', 'info'); load(); pollNotifications(); };
+if ($('#warpReset')) $('#warpReset').onclick = async () => { await api('/api/time-reset', {}); toast('Clock reset', 'Back to real time.', 'info'); load(); pollNotifications(); };
 chartDefaults();
 document.addEventListener('cp:theme', () => { Object.values(charts).forEach(c => c.destroy()); charts = {}; chartDefaults(); $('#donut').dataset.key = ''; load(); });
 load();

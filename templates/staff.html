@@ -85,7 +85,7 @@ async function load() {
         <div class="rank">#${i + 1}</div>
         <div class="cat-ic">${icon(t.icon)}</div>
         <a href="/tickets/${t.id}" style="min-width:0">
-          <div class="row wrap" style="gap:7px;font-weight:600"><span class="tid">${t.id}</span>${esc(t.category_label)} ${sevBadge(t.severity)} ${stBadge(t.status)} ${lvlBadge(t.level)}</div>
+          <div class="row wrap" style="gap:7px;font-weight:600"><span class="tid">${t.id}</span>${esc(t.category_label)} ${sevBadge(t.severity)} ${stBadge(t.status)} ${lvlBadge(t.level)} ${nowS() - t.created_at >= 86400 ? `<span class="badge alarm" title="Unresolved for over 24 hours">${icon('alarm-clock', 'sm')} 24 h alarm</span>` : ''}</div>
           <div class="qmeta"><span>${icon('map-pin', 'sm')} ${esc(t.location)}</span><span>${icon('wrench', 'sm')} ${esc(t.team_name)}, ${t.team_distance} m</span>
             <span title="Students who reported this">${icon('thumbs-up', 'sm')} ${t.reports}</span>
             <span title="Time left before the deadline">${icon('timer', 'sm')} <span class="countdown" data-due="${t.due_at}">${dur(t.due_at - nowS())}</span></span>

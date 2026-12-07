@@ -1,0 +1,147 @@
+/* =========================================================================
+   Two portals: the Student portal (top navigation) and the Admin portal
+   (sidebar for offices, the faculty monitor and the Rector), the 24-hour
+   alarm bar, and the student welcome banner.
+   ========================================================================= */
+:root{--side-bg:#0F3B2A;--side-bg-2:#0A2C1F;--brass:#D9B66F;--brass-ink:#6E5114;--alarm:#C4320A;--alarm-2:#E04F16}
+:root[data-theme="dark"]{--side-bg:#0E1F18;--side-bg-2:#0A1511;--brass-ink:#E3C27F}
+:root[data-palette="emerald"]{--side-bg:#064E3B;--side-bg-2:#033527}
+:root[data-palette="ocean"]{--side-bg:#0D2238;--side-bg-2:#081627}
+
+.uni-bar .portal-tag{padding:1px 9px;border-radius:99px;background:rgba(255,255,255,.12);color:#fff;font-weight:600;letter-spacing:.03em}
+
+/* ---------- student top bar ---------- */
+.pill-admin,.pill-student{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:99px;font-size:12px;font-weight:650;flex:none;white-space:nowrap}
+.pill-student{background:var(--brand-soft);color:var(--brand-ink);margin-left:-8px}
+.pill-admin{background:color-mix(in srgb,var(--brass) 22%,transparent);color:var(--brass-ink)}
+@media(max-width:700px){.pill-student{display:none}}
+
+/* ---------- admin shell ---------- */
+.adm{display:grid;grid-template-columns:252px minmax(0,1fr);min-height:calc(100vh - 28px)}
+.adm-main{min-width:0;display:flex;flex-direction:column}
+.adm-side{position:sticky;top:0;height:100vh;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:18px 14px 18px;
+  background:linear-gradient(180deg,var(--side-bg) 0%,var(--side-bg-2) 100%);color:#CFE0D6;scrollbar-width:thin}
+.adm-brand{display:flex;gap:11px;align-items:center;padding:2px 6px}
+.adm-brand img{width:36px;height:36px;border-radius:50%;background:#fff;padding:2px;flex:none}
+.adm-brand b{display:block;color:#fff;font-size:15.5px;font-weight:650;letter-spacing:-.01em;line-height:1.2}
+.adm-brand small{display:block;color:var(--brass);font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.adm-who{display:flex;gap:10px;align-items:center;padding:10px;border-radius:10px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08)}
+.adm-who .avatar{background:var(--brass);color:#2A1E05;flex:none}
+.adm-who div{min-width:0}
+.adm-who b{display:block;color:#fff;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.adm-who small{display:block;color:#9DB8AA;font-size:11.5px}
+.adm-nav{display:grid;gap:2px}
+.adm-side .sec{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:#7FA393;font-weight:700;padding:12px 10px 5px}
+.adm-nav a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;color:#CFE0D6;font-size:13.5px;font-weight:500;position:relative;
+  transition:background-color .15s,color .15s}
+.adm-nav a .ic{width:17px;height:17px;color:#8FB3A2;flex:none;transition:color .15s,transform .2s}
+.adm-nav a:hover{background:rgba(255,255,255,.07);color:#fff}
+.adm-nav a:hover .ic{transform:translateX(1px);color:#fff}
+.adm-nav a.on{background:rgba(255,255,255,.11);color:#fff;font-weight:600}
+.adm-nav a.on::before{content:"";position:absolute;left:-14px;top:7px;bottom:7px;width:3px;border-radius:0 3px 3px 0;background:var(--brass)}
+.adm-nav a.on .ic{color:var(--brass)}
+.side-alarm{margin-left:auto;font-style:normal;min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:var(--alarm-2);color:#fff;font-size:11px;font-weight:700;
+  display:grid;place-items:center;animation:pulse-r 1.6s infinite}
+.adm-ladder{margin-top:auto;padding-top:6px;border-top:1px solid rgba(255,255,255,.08)}
+.adm-ladder ol{list-style:none;margin:0;padding:0 8px 4px;display:grid;gap:6px;font-size:12.5px;counter-reset:none}
+.adm-ladder li{display:flex;gap:9px;align-items:center;color:#CFE0D6}
+.adm-ladder i{font-style:normal;font-family:var(--mono);font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:5px;background:rgba(255,255,255,.1);color:#fff}
+.adm-ladder i.r{background:var(--alarm-2)}
+.adm-ladder small{display:block;margin:12px 8px 0;font-size:11.5px;color:#86A396;line-height:1.45}
+.portal-admin .topbar .brand{display:none}
+.adm-top-t{display:flex;align-items:center;gap:10px;font-size:13px;min-width:0}
+.adm-top-t .muted{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.portal-admin .content{max-width:1440px}
+@media(max-width:900px){
+  .adm{grid-template-columns:minmax(0,1fr)}
+  .adm-side{position:static;height:auto;padding:10px 12px;gap:8px;flex-direction:row;align-items:center;overflow:visible}
+  .adm-brand small{display:none}.adm-brand img{width:30px;height:30px}.adm-brand b{display:none}
+  .adm-who,.adm-ladder,.adm-side .sec{display:none}
+  .adm-nav{display:flex;overflow-x:auto;gap:4px;scrollbar-width:none;min-width:0}
+  .adm-nav::-webkit-scrollbar{display:none}
+  .adm-nav a{white-space:nowrap;flex:none;padding:7px 10px}
+  .adm-nav a.on::before{display:none}
+  .adm-top-t .muted{display:none}
+}
+
+/* ---------- 24-hour alarm ---------- */
+.alarm-bar{position:sticky;top:56px;z-index:38;display:flex;align-items:center;gap:14px;padding:10px 24px;background:var(--alarm);color:#fff;
+  box-shadow:0 8px 20px -12px rgba(196,50,10,.8)}
+.alarm-bar.ringing{animation:bar-flash 1.8s ease-in-out infinite}
+.alarm-bar.quiet{background:#8A5A0B;box-shadow:none}
+.alarm-bar.info{background:var(--surface);color:var(--text);border-bottom:1px solid var(--border);box-shadow:none}
+.alarm-bar .ab-ic{position:relative;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.18);flex:none}
+.alarm-bar.info .ab-ic{background:color-mix(in srgb,var(--alarm) 14%,transparent);color:var(--alarm)}
+.alarm-bar.ringing .ab-ic .ic{animation:ring-shake 1.1s ease-in-out infinite;transform-origin:50% 30%}
+.alarm-bar.ringing .ab-ic::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid rgba(255,255,255,.7);animation:halo 1.4s ease-out infinite}
+.alarm-bar .ab-t{min-width:0;flex:1}
+.alarm-bar .ab-t b{display:block;font-size:14px;font-weight:650;line-height:1.3}
+.alarm-bar .ab-t span{display:block;font-size:12.5px;opacity:.88;margin-top:1px}
+.alarm-bar .ab-list{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:42%}
+.alarm-bar .ab-list a{font-size:11.5px;padding:3px 8px;border-radius:6px;background:rgba(255,255,255,.15);color:#fff;white-space:nowrap;transition:background-color .15s}
+.alarm-bar .ab-list a b{font-family:var(--mono);font-weight:600}
+.alarm-bar .ab-list a:hover{background:rgba(255,255,255,.28)}
+.alarm-bar.info .ab-list a{background:var(--surface-3);color:var(--text)}
+.alarm-bar .ab-act{display:flex;gap:6px;align-items:center;flex:none}
+.alarm-bar .btn.ack{background:#fff;color:var(--alarm);border-color:#fff;font-weight:650}
+.alarm-bar .btn.ack:hover{background:#FFF3EE}
+.alarm-bar .iconbtn{color:#fff}.alarm-bar .iconbtn:hover{background:rgba(255,255,255,.16);color:#fff}
+.alarm-bar.info .iconbtn{color:var(--muted)}
+.badge.alarm{background:color-mix(in srgb,var(--alarm) 14%,transparent);color:var(--alarm);gap:4px}
+:root[data-theme="dark"] .badge.alarm{color:#FF8A5C}
+#bellBtn.ringing .ic{animation:ring-shake 1.1s ease-in-out infinite;color:var(--alarm)}
+@keyframes ring-shake{0%,55%,100%{transform:rotate(0)}10%,30%{transform:rotate(-16deg)}20%,40%{transform:rotate(16deg)}}
+@keyframes halo{from{opacity:.9;transform:scale(.9)}to{opacity:0;transform:scale(1.45)}}
+@keyframes bar-flash{0%,100%{background:var(--alarm)}50%{background:var(--alarm-2)}}
+@keyframes pulse-r{0%{box-shadow:0 0 0 0 rgba(224,79,22,.6)}70%{box-shadow:0 0 0 8px rgba(224,79,22,0)}100%{box-shadow:0 0 0 0 rgba(224,79,22,0)}}
+@media(max-width:900px){.alarm-bar{flex-wrap:wrap;padding:10px 16px}.alarm-bar .ab-list{display:none}.alarm-bar .ab-t{flex-basis:calc(100% - 60px)}}
+@media (prefers-reduced-motion:reduce){.alarm-bar.ringing,.alarm-bar.ringing .ab-ic .ic,.alarm-bar.ringing .ab-ic::after,.side-alarm,#bellBtn.ringing .ic{animation:none}}
+
+/* ---------- student welcome banner ---------- */
+.s-hero{position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);align-items:center;border-radius:16px;
+  background:var(--side-bg);color:#E9F1EC;margin:0 0 22px;min-height:260px;isolation:isolate}
+.s-hero::before{content:"";position:absolute;inset:0;z-index:-1;
+  background:radial-gradient(55% 90% at 82% 45%,rgba(217,182,111,.20),transparent 70%),radial-gradient(45% 80% at 0% 100%,rgba(98,178,141,.22),transparent 70%)}
+.s-hero::after{content:"";position:absolute;inset:0;z-index:-1;opacity:.5;
+  background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:28px 28px;
+  -webkit-mask-image:linear-gradient(90deg,#000,transparent 60%);mask-image:linear-gradient(90deg,#000,transparent 60%)}
+.s-hero-t{padding:30px 0 30px 34px;position:relative}
+.s-hero .eyebrow{font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--brass);font-weight:700}
+.s-hero h2{font-size:30px;line-height:1.12;letter-spacing:-.025em;margin:10px 0;color:#fff;font-weight:700}
+.s-hero h2 em{font-style:normal;color:var(--brass)}
+.s-hero p{margin:0 0 20px;color:#BFD3C8;max-width:470px;font-size:14px}
+.s-hero .row{gap:10px;flex-wrap:wrap}
+.btn.brass{background:var(--brass);border-color:var(--brass);color:#231904;font-weight:650;box-shadow:0 6px 18px -8px rgba(217,182,111,.8)}
+.btn.brass:hover{background:#E6C687;border-color:#E6C687}
+.btn.ghost-l{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2);color:#fff}
+.btn.ghost-l:hover{background:rgba(255,255,255,.15)}
+.s-hero-facts{display:flex;gap:8px;margin-top:22px;flex-wrap:wrap}
+.s-hero-facts span{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#D5E4DB;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1)}
+.s-hero-facts .ic{width:14px;height:14px;color:var(--brass)}
+.s-hero-map{width:100%;height:280px;display:block;--iso-bg:transparent}
+.s-hero-map .iso-callouts,.s-hero-map .m-pins,.s-hero-map .m-labels,.s-hero-map .m-edges{display:none}
+#heroMap.iso{--iso-bg:transparent;--iso-plinth:rgba(0,0,0,.28);--iso-campus:rgba(255,255,255,.07);--iso-road:rgba(255,255,255,.16);--iso-road-b:rgba(255,255,255,.22);
+  --iso-arrow:rgba(255,255,255,.35);--iso-lawn:#3E8A55;--iso-lawn-2:#367C4C;--iso-ground:rgba(217,182,111,.22);--iso-tree:#5BAA6A;--iso-tree-hl:#7CC487;pointer-events:none}
+@media(max-width:900px){.s-hero{grid-template-columns:1fr}.s-hero-t{padding:24px 20px 4px}.s-hero h2{font-size:25px}.s-hero-map{height:190px}}
+
+/* ---------- portal chooser and portal sign-in ---------- */
+.portals{display:grid;gap:12px}
+.portal-card{display:grid;grid-template-columns:48px 1fr 20px;gap:14px;align-items:center;padding:18px;border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text);
+  transition:border-color .2s,box-shadow .2s,transform .2s}
+.portal-card:hover{border-color:var(--brand);box-shadow:0 14px 30px -18px rgba(15,59,42,.55);transform:translateY(-2px)}
+.portal-card .pi{width:48px;height:48px;border-radius:12px;display:grid;place-items:center;background:var(--brand-soft);color:var(--brand-ink)}
+.portal-card .pi .ic{width:24px;height:24px}
+.portal-card.adm-c .pi{background:var(--side-bg);color:var(--brass)}
+.portal-card b{display:block;font-size:15.5px;font-weight:650}
+.portal-card small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px;line-height:1.45}
+.portal-card ul{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--text-2)}
+.portal-card ul li::before{content:"✓";color:var(--brand);font-weight:700;margin-right:5px}
+.portal-card>.ic{color:var(--faint);transition:transform .2s,color .2s}
+.portal-card:hover>.ic{transform:translateX(3px);color:var(--brand)}
+.portal-badge{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 11px;border-radius:99px;font-size:12px;font-weight:650;margin-bottom:14px}
+.portal-badge.student{background:var(--brand-soft);color:var(--brand-ink)}
+.portal-badge.admin{background:var(--side-bg);color:var(--brass)}
+.switch-portal{display:inline-flex;align-items:center;gap:6px;margin-top:18px;font-size:12.5px;color:var(--muted)}
+.switch-portal:hover{color:var(--brand-ink)}
+body.login.p-admin .auth-l{background:var(--side-bg)}
+.p-admin .auth-l{background:#0A241A}

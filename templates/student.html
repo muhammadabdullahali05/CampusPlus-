@@ -43,6 +43,16 @@
 {% block greeting %}<div class="greet" id="summary">{% if open_n > 0 %}{{ open_n }} of your tickets {% if open_n == 1 %}is{% else %}are{% endif %} open{% else %}Nothing of yours is open right now{% endif %}{% if length(wait) > 0 %}, and {{ length(wait) }} {% if length(wait) == 1 %}needs{% else %}need{% endif %} your confirmation{% endif %}.</div>{% endblock %}
 {% block actions %}<a class="btn primary" href="/report"><svg class="ic sm"><use href="#i-plus"/></svg> Report Issue</a>{% endblock %}
 {% block content %}
+<section class="s-hero" data-reveal>
+  <div class="s-hero-t">
+    <span class="eyebrow">NUTECH Student portal</span>
+    <h2>Something broken on campus? <em>Report it.</em></h2>
+    <p>It goes straight to the right office with a deadline. If they miss it, it moves up to the head of office, the faculty monitor and then the Rector, and the office's alarm rings after 24 hours.</p>
+    <div class="row"><a class="btn brass lg" href="/report"><svg class="ic sm"><use href="#i-plus"/></svg> Report an issue</a><a class="btn lg ghost-l" href="/tickets">See campus issues</a></div>
+    <div class="s-hero-facts"><span><svg class="ic"><use href="#i-timer"/></svg>4 h deadline for critical</span><span><svg class="ic"><use href="#i-alarm-clock"/></svg>24-hour office alarm</span><span><svg class="ic"><use href="#i-landmark"/></svg>Rector oversight</span></div>
+  </div>
+  <svg class="s-hero-map" id="heroMap" aria-hidden="true"></svg>
+</section>
 <div class="strip">
   <a class="cell acc-brand" href="#mine" data-f="all"><div class="k-l"><i></i>My reports</div><div class="k-v" data-count="{{ mine_count }}">{{ mine_count }}</div><div class="k-s">Including reports you joined</div></a>
   <a class="cell acc-info" href="#mine" data-f="open"><div class="k-l"><i></i>Open</div><div class="k-v" data-count="{{ open_n }}">{{ open_n }}</div><div class="k-s">With an office now</div></a>
@@ -110,6 +120,7 @@
 {% endblock %}
 {% block scripts %}
 <script>
+meta().then(M => { try { drawCampus($('#heroMap'), M); } catch (e) { console.error(e); } });
 const MINE = {{ mine_json }};
 const h = new Date().getHours();
 $('#hello').textContent = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';

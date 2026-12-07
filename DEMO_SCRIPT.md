@@ -12,7 +12,7 @@
 
 Before you start, open the account menu (top right, after logging in) and switch on **Show data structures** so each page labels the structure behind it.
 
-### 2. A student reports a problem (2 min) · AF · log in as **Faheem**
+### 2. A student reports a problem (2 min) · AF · Student portal, sign in as **Faheem**
 
 1. Click **Report an issue**.
 2. Pick **Power Outage**.
@@ -22,7 +22,7 @@ Before you start, open the account menu (top right, after logging in) and switch
 6. Type a description and submit. Show the ticket number and the 4-hour deadline.
 7. Now go back to **Report an issue**, choose **Water Leak**, type `lab 3`, choose **Engineering Labs · Lab 3**. A purple banner appears: *“Already reported by 5 students. Our hash map found the open ticket in O(1), so this report is merged as a ‘me too’ and raises its priority instead of creating a duplicate.”*
 
-### 3. Office staff handle the work (1.5 min) · MA · second window, log in as **Electrical**
+### 3. Office staff handle the work (1.5 min) · MA · second window, Admin portal, sign in as **Electrical**
 
 1. The **Work Queue** is ordered by a max-heap. Find Faheem's new ticket: it was inserted at the position its priority deserves, not at the end.
 2. Point at **Your heap, live**: *“The array is the heap. Parent is always ≥ its children; children of index i are at 2i+1 and 2i+2.”*
@@ -34,13 +34,13 @@ Before you start, open the account menu (top right, after logging in) and switch
 
 Open the bell or **My Tickets** → the resolved ticket → **Confirm & rate** (or reopen). Scroll to the **Timeline**: *“Each event is a node in a doubly linked list.”*
 
-### 5. Senior faculty oversight (1.5 min) · MA · log out, log in as **Dr. Imran Haider** (`monitor`)
+### 5. Senior faculty oversight (1.5 min) · MA · Admin portal, sign in as **Dr. Imran Haider** (`monitor`)
 
 1. Walk through the KPIs and the **Campus health** gauge (*“one score out of 100 from SLA compliance, overdue share and ratings”*), then the **heatmap** (*“when problems get reported: weekday by time of day, counted with a hash map”*), the trend chart and **Problem hotspots** (*“a hash map counts reports per building and a size-5 min-heap keeps the top five”*).
 2. In the **Demo time machine** click **+6 hours**. A red toast reports which tickets were escalated. *“A background job checks only the top of the deadline min-heap, so its cost depends on how many tickets are overdue, not on the total.”*
 3. Click **+1 day** to push some tickets to **level 3**; they appear in the Escalations table and the bell.
 4. Click **Monthly report (CSV)** to show the export. Keep the clock moved forward for the next step.
-5. **Rector oversight.** Log in as **Office of the Rector** (`rector`). *“A third missed deadline puts the ticket on the Rector's own desk. This page shows which department is late and by how long, and a fix only counts once the student confirms it.”* Point to the department table, the **Longest delays** list, and click **Remind** on the worst office. Log in as `maintenance` to show the red reminder banner and the bell. Then, as the monitor, click **Real time** to reset the clock.
+5. **Rector oversight.** Log in as **Office of the Rector** (`rector`). *“A third missed deadline puts the ticket on the Rector's own desk. This page shows which department is late and by how long, and a fix only counts once the student confirms it.”* Point to the department table, the **Longest delays** list, and click **Remind** on the worst office. Sign in to the Admin portal as `maintenance` to show the **24-hour alarm** (flashing bar and siren; click anywhere once so the browser allows sound) and press **Acknowledge**, then show the reminder banner and the bell. Then, as the monitor, click **Real time** to reset the clock.
 6. Optional: use the theme button in the header to switch between the dark and light themes.
 
 ### 6. Campus Guide on the real NUTECH map (1 min) · AF

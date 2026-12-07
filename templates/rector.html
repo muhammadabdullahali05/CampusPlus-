@@ -97,13 +97,14 @@ function render(d) {
 
   const offices = [...d.offices].sort((a, b) => b.overdue - a.overdue || b.longest_overdue_h - a.longest_overdue_h || b.open - a.open);
   const slaCls = s => s >= 85 ? 'okc' : s >= 65 ? 'warnc' : 'bad';
-  $('#dept').innerHTML = `<thead><tr><th>Department</th><th>Open</th><th>Overdue</th><th>Longest delay</th><th>Due ≤ 6 h</th><th>On time (30 d)</th><th>Avg. fix</th><th>Confirmed</th><th>Reopened</th><th>Reminders (7 d)</th><th></th></tr></thead><tbody>` +
+  $('#dept').innerHTML = `<thead><tr><th>Department</th><th>Open</th><th>Overdue</th><th>Longest delay</th><th>Open &gt; 24 h</th><th>Due ≤ 6 h</th><th>On time (30 d)</th><th>Avg. fix</th><th>Confirmed</th><th>Reopened</th><th>Reminders (7 d)</th><th></th></tr></thead><tbody>` +
     offices.map(o => `<tr>
       <td class="o"><span class="row" style="gap:8px"><i style="width:9px;height:9px;border-radius:3px;background:${OFFICE_COLORS[o.office] || 'var(--brand)'}"></i><b>${esc(o.office)}</b></span>
         ${o.at_rector ? `<div style="margin-top:4px">${lvlBadge(4)} <span class="muted" style="font-size:11.5px">× ${o.at_rector}</span></div>` : o.top_level >= 3 ? `<div style="margin-top:4px">${lvlBadge(3)}</div>` : ''}</td>
       <td>${o.open}</td>
       <td class="${o.overdue ? 'bad' : ''}">${o.overdue}</td>
       <td class="${o.longest_overdue_h >= 24 ? 'bad' : o.longest_overdue_h ? 'warnc' : 'muted'}">${o.longest_overdue_h ? h(o.longest_overdue_h) : '—'}</td>
+      <td class="${o.over_24h ? 'bad' : 'muted'}">${o.over_24h ? `${icon('alarm-clock', 'sm')} ${o.over_24h}` : 0}</td>
       <td class="${o.due_soon ? 'warnc' : 'muted'}">${o.due_soon}</td>
       <td><span class="${slaCls(o.sla_30d)}">${o.resolved_30d ? o.sla_30d + '%' : '—'}</span>
         <div class="meter"><i style="width:${o.sla_30d}%;background:var(--${o.sla_30d >= 85 ? 'ok' : o.sla_30d >= 65 ? 'high' : 'crit'})"></i></div></td>

@@ -159,6 +159,7 @@ json Engine::time_warp(double hours) {
     set_setting("clock_offset", std::to_string(offset));
     refresh_priorities(true);
     auto escalated = sla_check();
+    alarm_check();
     send_reminders();
     dispatch();
     return {{"offset_hours", round_to(offset / 3600, 2)}, {"escalated", escalated}};
@@ -623,8 +624,63 @@ void Engine::tick() {
     std::lock_guard<std::recursive_mutex> g(mtx);
     refresh_priorities();
     sla_check();
+    alarm_check();
     send_reminders();
     dispatch();
+}
+
+int Engine::alarm_check() {
+    std::lock_guard<std::recursive_mutex> g(mtx);
+    double n = now();
+    int raised = 0;
+    tickets.for_each([&](const string& id, const TicketPtr& t) {
+        if (!t->is_open()) return;
+        double age = (n - t->created_at) / 3600;
+        if (age < ALARM_HOURS) return;
+        int days = (int)(age / 24), last = std::stoi(setting("alarm:" + id, "0"));
+        if (days <= last) return;
+        string span = days == 1 ? "24 hours" : std::to_string(days) + " days";
+        history(*t, "alarm", t->status, "24-hour alarm raised at " + t->office + ": unresolved for " + span, nullptr);
+        notify("office", t->office, id, "ALARM: " + id + " (" + campus::category(t->category)->label + ", " + t->location() +
+               ") has been unresolved for " + span + ". Please act on it now.", "danger");
+        set_setting("alarm:" + id, std::to_string(days));
+        ++raised;
+    });
+    return raised;
+}
+
+json Engine::alarms(const string& office) {
+    std::lock_guard<std::recursive_mutex> g(mtx);
+    double n = now();
+    std::vector<TicketPtr> list;
+    tickets.for_each([&](const string&, const TicketPtr& t) {
+        if (t->is_open() && (office.empty() || t->office == office) && (n - t->created_at) / 3600 >= ALARM_HOURS) list.push_back(t);
+    });
+    list = dsa::merge_sort(list, [](const TicketPtr& a, const TicketPtr& b) { return a->created_at < b->created_at; });
+    json out = json::array();
+    for (auto& t : list) {
+        json s = summary(*t);
+        double ack = std::stod(setting("ack:" + t->id, "-1e18"));
+        s["age_h"] = round_to((n - t->created_at) / 3600, 1);
+        s["acked"] = n - ack < ALARM_SNOOZE_H * 3600;
+        s["acked_until"] = ack + ALARM_SNOOZE_H * 3600;
+        out.push_back(s);
+    }
+    return out;
+}
+
+int Engine::ack_alarms(const User& staff) {
+    std::lock_guard<std::recursive_mutex> g(mtx);
+    double n = now();
+    int c = 0;
+    tickets.for_each([&](const string& id, const TicketPtr& t) {
+        if (!t->is_open() || t->office != staff.office || (n - t->created_at) / 3600 < ALARM_HOURS) return;
+        if (n - std::stod(setting("ack:" + id, "-1e18")) < ALARM_SNOOZE_H * 3600) return;
+        set_setting("ack:" + id, std::to_string(n));
+        history(*t, "alarm", t->status, "Alarm acknowledged by " + staff.name + ". It sounds again in 1 hour if still unresolved.", &staff);
+        ++c;
+    });
+    return c;
 }
 
 // ---------------------------------------------------------------------------
@@ -756,7 +812,7 @@ json Engine::oversight() {
                            {"confirmed_30d", a.confirmed},
                            {"avg_fix_h", a.resolved ? round_to(a.fix_h / a.resolved, 1) : 0.0},
                            {"rating", a.rated ? round_to((double)a.rating_sum / a.rated, 1) : 0.0},
-                           {"reminders_7d", sent7}});
+                           {"reminders_7d", sent7}, {"over_24h", alarms(o).size()}});
     }
     json d;
     d["now"] = n;

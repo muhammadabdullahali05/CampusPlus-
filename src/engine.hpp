@@ -129,6 +129,13 @@ public:
     json remind(const User& from, const std::string& office, const std::string& note);
     json oversight();
 
+    // 24-hour alarm: an issue still unresolved a day after it was reported sounds an alarm at its office,
+    // again every further day, until it is resolved. Staff can acknowledge it to silence the sound for an hour.
+    static constexpr double ALARM_HOURS = 24, ALARM_SNOOZE_H = 1;
+    int alarm_check();
+    json alarms(const std::string& office);          // "" = every office
+    int ack_alarms(const User& staff);
+
     std::vector<std::string> sla_check();
     bool refresh_priorities(bool force = false);
     int dispatch();

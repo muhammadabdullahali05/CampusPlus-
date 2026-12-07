@@ -136,6 +136,27 @@ TEST_F(EngineTest, OldDatabaseGetsRectorRole) {
     EXPECT_EQ(user("ali").role, "student");
 }
 
+TEST_F(EngineTest, AlarmAfter24HoursUntilResolved) {
+    string tid = eng->submit(user("ali"), "furniture", "library", "Reading Hall", 1, "Three chairs are broken in the reading hall.")["id"];
+    eng->tick();
+    auto has = [&](const json& list) { for (auto& a : list) if (a["id"] == tid) return true; return false; };
+    EXPECT_FALSE(has(eng->alarms("Maintenance")));
+    eng->time_warp(25);
+    json list = eng->alarms("Maintenance");
+    ASSERT_TRUE(has(list));
+    json n = eng->db.one("SELECT COUNT(*) AS c FROM notifications WHERE ticket_id=? AND message LIKE 'ALARM:%'", {tid});
+    EXPECT_EQ(n["c"].get<long long>(), 1);
+    eng->time_warp(1);                                  // no second alarm on the same day
+    n = eng->db.one("SELECT COUNT(*) AS c FROM notifications WHERE ticket_id=? AND message LIKE 'ALARM:%'", {tid});
+    EXPECT_EQ(n["c"].get<long long>(), 1);
+    EXPECT_GT(eng->ack_alarms(user("maintenance")), 0);
+    for (auto& a : eng->alarms("Maintenance")) if (a["id"] == tid) EXPECT_TRUE(a["acked"].get<bool>());
+    eng->update_status(user("maintenance"), tid, "Assigned", "");
+    eng->update_status(user("maintenance"), tid, "In Progress", "");
+    eng->update_status(user("maintenance"), tid, "Resolved", "Chairs replaced.");
+    EXPECT_FALSE(has(eng->alarms("Maintenance")));
+}
+
 TEST_F(EngineTest, RestartRebuildsStructures) {
     string tid = eng->submit(user("ali"), "furniture", "mosque", "Prayer Hall", 2, "Broken rack for shoes near the door.")["id"];
     Engine e2(path);
