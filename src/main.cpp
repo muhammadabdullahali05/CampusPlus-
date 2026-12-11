@@ -26,6 +26,10 @@
 #include "lab.hpp"
 #include "seed.hpp"
 
+#ifdef _WIN32
+#include <windows.h>   // SetConsoleOutputCP: print the DSA trace arrows and symbols correctly
+#endif
+
 namespace fs = std::filesystem;
 using std::string;
 
@@ -134,6 +138,9 @@ static fs::path find_root(const char* argv0) {
 
 // ---------------------------------------------------------------------------
 int main(int argc, char** argv) {
+#ifdef _WIN32
+    SetConsoleOutputCP(CP_UTF8);
+#endif
     fs::path root = find_root(argv[0]);
     string db_path = std::getenv("CP_DB") ? std::getenv("CP_DB") : (root / "instance" / "campuspulse.db").string();
     fs::create_directories(fs::path(db_path).parent_path());
