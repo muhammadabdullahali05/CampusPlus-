@@ -48,7 +48,19 @@ Each portal only accepts its own accounts, and each sign-in page has one-click b
 
 ### Tests
 
-22 GoogleTest tests in `tests/`. Each data structure is checked against the C++ standard library (`std::map`, `std::priority_queue`, `std::sort`, `std::lower_bound`, and Bellman-Ford for Dijkstra). Integration tests cover the full report → merge → route → escalate → resolve → undo → reopen → confirm flow, SLA escalation with the time machine up to the Rector, automatic and manual reminders, the 24-hour alarm, the oversight report, upgrading an older database, restart recovery, search and the dashboard, and that every place on the campus map is reachable.
+23 GoogleTest tests in `tests/`. Each data structure is checked against the C++ standard library (`std::map`, `std::priority_queue`, `std::sort`, `std::lower_bound`, and Bellman-Ford for Dijkstra). Integration tests cover the full report → merge → route → escalate → resolve → undo → reopen → confirm flow, SLA escalation with the time machine up to the Rector, automatic and manual reminders, the 24-hour alarm, the DSA trace, the oversight report, upgrading an older database, restart recovery, search and the dashboard, and that every place on the campus map is reachable.
+
+---
+
+## Data structures on screen
+
+DSA is the centre of this project, so the app shows it while you use it. Full map: [docs/DSA_MAP.md](docs/DSA_MAP.md).
+
+- **DSA switch** in the top bar (on by default) labels every panel with the structure behind it.
+- **DSA Inspector** (bottom-left button) lists the real operations the C++ server ran for each action: structure, operation, Big-O and why. The server records them with `src/dsa/trace.hpp` and sends them with every answer.
+- **Server window** prints the same trace for each request (`[DSA] POST /api/report …`). `CP_DSA_LOG=0` turns it off.
+- **DSA Map** page (`/dsa`): every structure with live sizes, operations, uses and reasons, plus the feature → structure → complexity table.
+- **DSA Lab** (`/lab`): animations and benchmarks.
 
 ---
 

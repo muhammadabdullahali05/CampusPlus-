@@ -10,6 +10,7 @@ async function api(url, body) {
   const r = await fetch(url, opt);
   let data = {};
   try { data = await r.json(); } catch (e) {}
+  if (data && data._dsa && window.dsaInspect) window.dsaInspect(url, body === undefined ? 'GET' : 'POST', data._dsa);
   if (!r.ok || data.ok === false) throw new Error(data.error || `Request failed (${r.status})`);
   return data;
 }

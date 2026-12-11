@@ -212,6 +212,7 @@ int main(int argc, char** argv) {
             link("/tickets", "Campus Issues", "list-checks", "tickets_page");
             link("/guide", "Campus Guide", "navigation", "guide_page");
             link("/map", "Live Map", "map", "map_page");
+            link("/dsa", "DSA Map", "binary", "dsa_page");
             link("/lab", "DSA Lab", "cpu", "lab_page");
         } else {
             if (role == "rector") {
@@ -226,7 +227,8 @@ int main(int argc, char** argv) {
             link("/tickets", "All tickets", "list-checks", "tickets_page", "Issues");
             link("/guide", "Campus guide", "navigation", "guide_page", "Campus");
             link("/map", "Live map", "map", "map_page", "Campus");
-            link("/lab", "DSA Lab", "cpu", "lab_page", "Course project");
+            link("/dsa", "DSA Map", "binary", "dsa_page", "Data structures");
+            link("/lab", "DSA Lab", "cpu", "lab_page", "Data structures");
         }
         d["nav"] = nav;
         d["portal"] = admin ? "admin" : "student";
@@ -235,9 +237,26 @@ int main(int argc, char** argv) {
         for (auto& k : campus::CATEGORIES) cats.push_back({{"key", k.key}, {"label", k.label}});
         d["categories"] = escape_all(cats);
         for (auto& [k, v] : data.items()) if (k.size() > 5 && k.substr(k.size() - 5) == "_json") d[k] = v;   // raw JSON blobs
+        json page_ops = json::array();
+        if (dsa::g_trace)
+            for (auto& o : *dsa::g_trace) page_ops.push_back({{"ds", o.ds}, {"op", o.op}, {"cost", o.cost}, {"note", o.note}});
+        d["dsa_page_json"] = script_json(page_ops);
         crow::response r(200, env.render_file(tpl, d));
         r.set_header("Content-Type", "text/html; charset=utf-8");
         return with_cookie(std::move(r), c.token);
+    };
+
+    // Shows the DSA work of each request in the server window, so the back end can be demonstrated live.
+    // Silent polling requests are skipped; set CP_DSA_LOG=0 to turn it off.
+    const bool dsa_log = !(std::getenv("CP_DSA_LOG") && string(std::getenv("CP_DSA_LOG")) == "0");
+    auto print_trace = [dsa_log](const crow::request& req, const std::vector<dsa::TraceOp>& ops) {
+        if (!dsa_log) return;
+        string u = req.url;
+        if (u == "/api/notifications" || u == "/api/alarms" || u == "/api/dashboard" || u == "/api/oversight" || u == "/api/staff/queue") return;
+        string m = req.method == crow::HTTPMethod::Post ? "POST" : "GET";
+        std::printf("\n  [DSA] %s %s\n", m.c_str(), u.c_str());
+        for (auto& o : ops) std::printf("        %-20s %-40s %-16s %s\n", o.ds.c_str(), o.op.c_str(), o.cost.c_str(), o.note.c_str());
+        std::fflush(stdout);
     };
 
     crow::SimpleApp app;
@@ -261,7 +280,23 @@ int main(int argc, char** argv) {
                 if (api) return err("Not allowed for your role", 403);
                 return with_cookie(redirect("/"), c.token);   // a page of the other portal: go to your own home
             }
-            try { return with_cookie(h(req, c), c.token); }
+            dsa::TraceScope scope;                         // records every data-structure operation of this request
+            try {
+                crow::response r = h(req, c);
+                if (!scope.ops.empty()) {
+                    print_trace(req, scope.ops);
+                    if (api && !r.body.empty() && r.body[0] == '{') {   // hand the trace to the page's DSA Inspector
+                        json j = json::parse(r.body, nullptr, false);
+                        if (j.is_object()) {
+                            json ops = json::array();
+                            for (auto& o : scope.ops) ops.push_back({{"ds", o.ds}, {"op", o.op}, {"cost", o.cost}, {"note", o.note}});
+                            j["_dsa"] = ops;
+                            r.body = j.dump(-1, ' ', false, json::error_handler_t::replace);
+                        }
+                    }
+                }
+                return with_cookie(std::move(r), c.token);
+            }
             catch (const EngineError& e) { return err(e.what()); }
             catch (const std::exception& e) { return err(string("Server error: ") + e.what(), 500); }
         };
@@ -384,6 +419,7 @@ int main(int argc, char** argv) {
         return render("map.html", c, "map_page", {{"n_buildings", campus::buildings().size()}, {"n_teams", campus::teams().size()}});
     }));
     CROW_ROUTE(app, "/guide")(page({}, [&](const crow::request&, Ctx& c) { return render("guide.html", c, "guide_page"); }));
+    CROW_ROUTE(app, "/dsa")(page({}, [&](const crow::request&, Ctx& c) { return render("dsa.html", c, "dsa_page"); }));
     CROW_ROUTE(app, "/lab")(page({}, [&](const crow::request&, Ctx& c) { return render("lab.html", c, "lab_page"); }));
 
     CROW_ROUTE(app, "/tickets/<string>")([&](const crow::request& req, string tid) {
@@ -467,6 +503,8 @@ int main(int argc, char** argv) {
     }));
     CROW_ROUTE(app, "/api/autocomplete")(api({}, [&](const crow::request& req, Ctx&) {
         json out = json::array();
+        dsa::trace("Trie", "starts_with(\"" + qparam(req, "q") + "\")", "O(L + k)",
+                   "Walk L letters down the trie, then collect up to 8 places (" + std::to_string(engine.trie.node_count) + " nodes)");
         for (auto& label : engine.trie.starts_with(qparam(req, "q"), 8)) {
             auto loc = engine.location_lookup.get(label);
             out.push_back({{"label", label}, {"building", loc.first}, {"spot", loc.second}});
@@ -525,6 +563,8 @@ int main(int argc, char** argv) {
         const string& office = c.user->office;
         json queue = json::array(), heap = json::array(), recent = json::array();
         for (auto& t : engine.queue_for(office)) queue.push_back(engine.summary(*t, &*c.user));
+        dsa::trace("MaxHeap", office + " queue, most urgent first", "O(n log n)", std::to_string(queue.size()) + " open tickets; the array is shown as a tree");
+        dsa::trace("Stack", "undo history", "O(1) top", "Your latest change is undone first");
         for (auto& [id, p] : engine.office_heaps.find(office)->array()) heap.push_back({{"id", id}, {"p", p}});
         SearchQuery q; q.office = office; q.status = "Resolved"; q.sort = "created";
         auto res = engine.search(q);
@@ -627,6 +667,23 @@ int main(int argc, char** argv) {
         json f = body(req);
         return ok(engine.remind(*c.user, f.value("office", ""), f.value("note", "")));
     }));
+    // Live size of every data structure in the running server, for the DSA Map page.
+    CROW_ROUTE(app, "/api/dsa/stats")(api({}, [&](const crow::request&, Ctx&) {
+        std::lock_guard<std::recursive_mutex> g(engine.mtx);
+        json heaps = json::object();
+        size_t in_heaps = 0;
+        for (auto& o : campus::OFFICES) { size_t n = engine.office_heaps.find(o)->size(); heaps[o] = n; in_heaps += n; }
+        size_t undo = 0, timeline = 0, kw_links = 0;
+        engine.undo_stacks.for_each([&](const long long&, const dsa::Stack<json>& st) { undo += st.size(); });
+        engine.timelines.for_each([&](const string&, const dsa::DoublyLinkedList<json>& l) { timeline += l.size(); });
+        engine.keywords.for_each([&](const string&, const dsa::HashMap<string, bool>& m) { kw_links += m.size(); });
+        return json_resp({{"tickets", engine.tickets.size()}, {"open_index", engine.open_index.size()},
+                          {"keywords", engine.keywords.size()}, {"keyword_links", kw_links},
+                          {"office_heaps", heaps}, {"in_heaps", in_heaps}, {"deadline_heap", engine.deadline_heap.size()},
+                          {"graph_nodes", engine.graph.nodes().size()}, {"trie_nodes", engine.trie.node_count},
+                          {"trie_words", engine.trie.word_count}, {"queue", engine.notifications.size()},
+                          {"undo", undo}, {"timeline", timeline}, {"sorted_list", engine.by_created.size()}});
+    }));
     CROW_ROUTE(app, "/api/alarms")(api({"staff", "monitor", "rector"}, [&](const crow::request&, Ctx& c) {
         return json_resp({{"alarms", engine.alarms(c.user->role == "staff" ? c.user->office : "")},
                           {"hours", Engine::ALARM_HOURS}, {"now", engine.now()}});
@@ -676,6 +733,9 @@ int main(int argc, char** argv) {
         auto r = engine.graph.dijkstra(a, true);
         auto path = dsa::Graph::path_to(r.prev, b);
         double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+        dsa::trace("Dijkstra", "dijkstra(" + a + ") → " + b, "O((V+E) log V)",
+                   "Shortest walk with our MinHeap, " + std::to_string(engine.graph.nodes().size()) + " places, " + std::to_string(round_to(ms, 2)).substr(0, 4) + " ms");
+        dsa::trace("Stack", "path_to(prev)", "O(p)", "Follow prev[] back from the target, then reverse: " + std::to_string(path.size()) + " stops");
         dsa::HashMap<string, bool> on_route;
         for (auto& n : path) on_route.put(n, true);
         std::vector<json> alerts;

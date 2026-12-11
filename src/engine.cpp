@@ -122,6 +122,10 @@ json Ticket::to_row() const {
 }
 
 // ---------------------------------------------------------------------------
+namespace {
+string N(size_t n) { return std::to_string(n); }
+}  // namespace
+
 Engine::Engine(const string& db_path) : db(db_path) {
     db.exec_script(SCHEMA);
     // databases created before the Rector role existed: rebuild the users table with the wider role check
@@ -299,6 +303,7 @@ int Engine::dispatch() {
                 {m["kind"], m["to"], m["ticket"], m["msg"], m["level"], m["at"]});
         ++n;
     }
+    if (n) dsa::trace("Queue", "dequeue × " + N(n), "O(1) each", "Notifications delivered first-in, first-out");
     return n;
 }
 
@@ -348,13 +353,18 @@ json Engine::submit(const User& u, const string& category, const string& buildin
     double n = at ? *at : now();
 
     string key = building + "|" + spot + "|" + category;
-    if (const string* existing = open_index.find(key))                       // hash map, O(1)
-        return me_too(u, *existing, description, anonymous, n);
+    const string* existing = open_index.find(key);                            // hash map, O(1)
+    dsa::trace("HashMap", "open_index.find(\"" + key + "\")", "O(1)",
+               existing ? "Same problem already open here: " + *existing + ", so this report is merged" : "No open duplicate at this spot");
+    if (existing) return me_too(u, *existing, description, anonymous, n);
 
     string tid = "CP-" + std::to_string(next_num);
     string office = category_office.get(category);                            // hash map, O(1)
+    dsa::trace("HashMap", "category_office.get(\"" + category + "\")", "O(1)", "Category decides the office: " + office);
     auto r = route(building, office);                                         // Dijkstra
-    double sla = campus::sla_hours(severity) * 3600.0;
+    dsa::trace("Dijkstra", "nearest(" + building + ", " + office + " teams)", "O((V+E) log V)",
+               "Shortest walk over V = " + N(graph.nodes().size()) + " campus places, using our MinHeap: " +
+               campus::node_name(r.target) + ", " + N((size_t)r.distance) + " m");    double sla = campus::sla_hours(severity) * 3600.0;
     auto t = std::make_shared<Ticket>();
     t->id = tid; t->num = next_num; t->category = category; t->building = building; t->spot = spot;
     t->severity = severity; t->description = description; t->status = "Open"; t->office = office;
@@ -369,13 +379,18 @@ json Engine::submit(const User& u, const string& category, const string& buildin
     db.exec("INSERT INTO reports(ticket_id,user_id,anonymous,note,created_at) VALUES(?,?,?,?,?)",
             {tid, u.id, anonymous ? 1 : 0, description, n});
     tickets.put(tid, t);                                                       // hash map store
-    open_index.put(key, tid);                                                  // duplicate index
+    dsa::trace("HashMap", "tickets.put(\"" + tid + "\")", "O(1)", "Ticket stored by ID, " + N(tickets.size()) + " tickets in the table");    open_index.put(key, tid);                                                  // duplicate index
     timelines.put(tid, {});
     reporters.put(tid, dsa::HashMap<long long, bool>(4));
     reporters.find(tid)->put(u.id, true);
     index_keywords(*t);
     heap_add(*t);                                                              // max-heap, O(log n)
     deadline_heap.push(t->deadline, tid);                                      // min-heap, O(log n)
+    dsa::trace("HashMap", "keyword index ← words", "O(w)", "Description words indexed so search finds it");
+    dsa::trace("MaxHeap", "push(" + tid + ", priority " + fmt1(t->priority) + ")", "O(log n)",
+               office + " work queue, n = " + N(office_heaps.find(office)->size()));
+    dsa::trace("MinHeap", "push(deadline, " + tid + ")", "O(log n)",
+               "SLA deadline heap, earliest on top, n = " + N(deadline_heap.size()));
     by_created.push_back(t);                                                   // newest is always last: stays sorted
     string team = campus::node_name(t->team);
     history(*t, "created", "Open", "Reported by " + (anonymous ? string("Anonymous student") : u.name), &u, n);
@@ -384,6 +399,8 @@ json Engine::submit(const User& u, const string& category, const string& buildin
     notify("office", office, tid, "New " + to_lower(campus::severity_label(severity)) + " ticket " + tid + ": " + cat->label +
            " at " + t->location(), severity == 4 ? "danger" : "info");
     notify("user", std::to_string(u.id), tid, "Ticket " + tid + " created and sent to " + office + " (" + team + ").", "success");
+    dsa::trace("Doubly linked list", "timeline.push_back × 2", "O(1)", "History: reported, routed");
+    dsa::trace("Queue", "enqueue × 2", "O(1)", "Notifications to the office and to you, delivered in FIFO order");
     return {{"id", tid}, {"merged", false}, {"office", office}, {"team", team}, {"distance", t->team_distance},
             {"priority", t->priority}, {"due_hours", campus::sla_hours(severity)}};
 }
@@ -394,6 +411,7 @@ json Engine::me_too(const User& u, const string& id, const string& note, bool an
     if (!t->is_open()) throw EngineError("This ticket is no longer open");
     double n = at ? *at : now();
     auto* reps = reporters.find(t->id);
+    dsa::trace("HashMap", "reporters[" + t->id + "].contains(you)", "O(1)", reps->contains(u.id) ? "You already reported it" : "New reporter");
     if (reps->contains(u.id)) return {{"id", t->id}, {"merged", true}, {"already", true}, {"reports", t->report_count}};
     reps->put(u.id, true);
     t->report_count += 1;
@@ -403,7 +421,8 @@ json Engine::me_too(const User& u, const string& id, const string& note, bool an
     double old = t->priority;
     t->priority = compute_priority(*t, n);
     office_heaps.find(t->office)->update_key(t->id, t->priority);             // O(log n) via position map
-    history(*t, "merged", t->status, "Duplicate report merged (now " + std::to_string(t->report_count) +
+    dsa::trace("MaxHeap", "update_key(" + t->id + ")", "O(log n)",
+               "More students = higher priority: " + fmt1(old) + " → " + fmt1(t->priority) + ", found through the position map");    history(*t, "merged", t->status, "Duplicate report merged (now " + std::to_string(t->report_count) +
             " students). Priority " + fmt1(old) + " → " + fmt1(t->priority), nullptr, n);
     save(*t);
     if (t->report_count == 3 || t->report_count == 5 || t->report_count == 10)
@@ -426,6 +445,7 @@ std::vector<TicketPtr> Engine::queue_for(const string& office) const {
 
 string Engine::take_next(const User& staff) {
     std::lock_guard<std::recursive_mutex> g(mtx);
+    dsa::trace("MaxHeap", "top of " + staff.office + " queue", "O(1)", "The most urgent ticket is always at index 0");
     for (auto& t : queue_for(staff.office))
         if (t->status == "Open" || t->status == "Reopened") {
             update_status(staff, t->id, "Assigned", "Picked from the top of the priority queue");
@@ -439,6 +459,7 @@ TicketPtr Engine::update_status(const User& staff, const string& id, const strin
     TicketPtr t = get(id);
     if (staff.role == "staff" && t->office != staff.office) throw EngineError("This ticket belongs to another office");
     if (!allowed_transition(t->status, st)) throw EngineError("Cannot change status from " + t->status + " to " + st);
+    dsa::trace("HashMap", "tickets.find(\"" + id + "\")", "O(1)", t->status + " → " + st);
     double n = now();
     json snap = {{"id", t->id}, {"status", t->status}, {"assigned_to", opt(t->assigned_to)}, {"resolved_at", opt(t->resolved_at)}};
     t->status = st;
@@ -447,7 +468,7 @@ TicketPtr Engine::update_status(const User& staff, const string& id, const strin
     if (st == "Resolved") {
         t->resolved_at = n;
         office_heaps.find(t->office)->remove(t->id);                         // leaves the work queue
-        if (open_index.get(t->dup_key()) == t->id) open_index.remove(t->dup_key());
+        dsa::trace("MaxHeap", "remove(" + t->id + ")", "O(log n)", "Resolved, so it leaves the " + t->office + " queue (position map finds it)");        if (open_index.get(t->dup_key()) == t->id) open_index.remove(t->dup_key());
         notify("user", std::to_string(t->reporter_id), t->id, t->id + " was marked resolved. Please confirm the fix or reopen it.", "success");
         for (long long uid : reporters.find(t->id)->keys())
             if (uid != t->reporter_id)
@@ -458,7 +479,7 @@ TicketPtr Engine::update_status(const User& staff, const string& id, const strin
     auto* stack = undo_stacks.find(staff.id);
     if (!stack) { undo_stacks.put(staff.id, dsa::Stack<json>(20)); stack = undo_stacks.find(staff.id); }
     stack->push(snap);                                                        // undo stack, O(1)
-    save(*t);
+    dsa::trace("Stack", "push(previous state)", "O(1)", "Undo stack, depth " + N(stack->size()) + " (last in, first out)");    save(*t);
     return t;
 }
 
@@ -467,7 +488,7 @@ TicketPtr Engine::undo(const User& staff) {
     auto* stack = undo_stacks.find(staff.id);
     json snap;
     if (!stack || !stack->pop(snap)) throw EngineError("Nothing to undo");     // last change undone first
-    TicketPtr t = get(snap["id"].get<string>());
+    dsa::trace("Stack", "pop()", "O(1)", "The latest change is undone first (LIFO)");    TicketPtr t = get(snap["id"].get<string>());
     if (t->status == "Closed") throw EngineError("The student has already closed this ticket");
     bool was_out = !t->is_open();
     t->status = snap["status"].get<string>();
@@ -475,6 +496,7 @@ TicketPtr Engine::undo(const User& staff) {
     t->resolved_at = snap["resolved_at"].is_null() ? std::nullopt : std::optional<double>(snap["resolved_at"].get<double>());
     t->updated_at = now();
     if (was_out && t->is_open()) {                                            // back into the work queue
+        dsa::trace("MaxHeap", "push(" + t->id + ")", "O(log n)", "Back into the work queue");
         heap_add(*t);
         if (!open_index.contains(t->dup_key())) open_index.put(t->dup_key(), t->id);
         deadline_heap.push(t->deadline, t->id);
@@ -517,6 +539,9 @@ TicketPtr Engine::reopen(const User& u, const string& id, const string& reason) 
     t->deadline = t->due_at = n + campus::sla_hours(t->severity) * 3600.0;
     heap_add(*t);
     deadline_heap.push(t->deadline, t->id);
+    dsa::trace("HashMap", "reporters[" + t->id + "].contains(you)", "O(1)", "Only a reporter may reopen");
+    dsa::trace("MaxHeap", "push(" + t->id + ")", "O(log n)", "Reopened: back in the " + t->office + " queue");
+    dsa::trace("MinHeap", "push(new deadline)", "O(log n)", "A fresh SLA deadline");
     if (!open_index.contains(t->dup_key())) open_index.put(t->dup_key(), t->id);
     string r = trim(reason);
     history(*t, "reopened", "Reopened", "Reopened by student: " + (r.empty() ? string("not fixed") : r.substr(0, 300)), &u);
@@ -535,6 +560,8 @@ TicketPtr Engine::escalate(const User& m, const string& id, const string& note) 
     if (t->level >= campus::MAX_LEVEL) throw EngineError("Already with the Rector, the highest level");
     t->level += 1;
     string by = m.role == "rector" ? "the Rector" : "the faculty monitor";
+    dsa::trace("HashMap", "tickets.find(\"" + id + "\")", "O(1)", "Level " + N(t->level - 1) + " → " + N(t->level));
+    dsa::trace("Queue", "enqueue(alert)", "O(1)", "Office (and Rector at level 4) notified in order");
     history(*t, "escalated", t->status, "Manually escalated to level " + std::to_string(t->level) + " (" +
             campus::level_label(t->level) + ")" + (note.empty() ? "" : ": " + note), &m);
     notify("office", t->office, t->id, t->id + " escalated to " + campus::level_label(t->level) + " by " + by + ".", "danger");
@@ -556,6 +583,8 @@ TicketPtr Engine::reassign(const User& m, const string& id, const string& office
     auto r = route(t->building, office);
     t->team = r.target; t->team_distance = (int)r.distance; t->route = json(r.path).dump();
     t->assigned_to.reset();
+    dsa::trace("MaxHeap", "remove + push", "O(log n)", "Moves from the " + old + " queue to the " + office + " queue");
+    dsa::trace("Dijkstra", "nearest(" + t->building + ", " + office + " teams)", "O((V+E) log V)", "New nearest team: " + campus::node_name(r.target));
     if (t->is_open()) {
         if (t->status == "Assigned") t->status = "Open";
         heap_add(*t);
@@ -599,6 +628,8 @@ std::vector<string> Engine::sla_check() {
         save(t);
         escalated.push_back(tid);
     }
+    dsa::trace("MinHeap", "peek / pop while overdue", "O(k log n)",
+               "Only the top of the deadline heap is checked: " + N(escalated.size()) + " escalated, n = " + N(deadline_heap.size()));
     return escalated;
 }
 
@@ -657,6 +688,7 @@ json Engine::alarms(const string& office) {
         if (t->is_open() && (office.empty() || t->office == office) && (n - t->created_at) / 3600 >= ALARM_HOURS) list.push_back(t);
     });
     list = dsa::merge_sort(list, [](const TicketPtr& a, const TicketPtr& b) { return a->created_at < b->created_at; });
+    dsa::trace("Merge sort", "alarms by age", "O(n log n)", N(list.size()) + " issues open for over 24 hours, oldest first");
     json out = json::array();
     for (auto& t : list) {
         json s = summary(*t);
@@ -792,6 +824,8 @@ json Engine::oversight() {
         if (t->rating) { ++a->rated; a->rating_sum += *t->rating; }
     });
     delays = dsa::merge_sort(delays, [](const TicketPtr& a, const TicketPtr& b) { return a->due_at < b->due_at; });
+    dsa::trace("HashMap", "aggregate per office", "O(n)", "Open, overdue, fix time and ratings counted in one pass");
+    dsa::trace("Merge sort", "sort " + N(delays.size()) + " overdue by deadline", "O(n log n)", "Longest delays first");
     if (delays.size() > 15) delays.resize(15);
 
     json reminders = db.query("SELECT recipient, message, level, created_at FROM notifications WHERE recipient_kind='office' AND message LIKE 'Reminder%' "
@@ -837,7 +871,7 @@ std::vector<TicketPtr> Engine::search(const SearchQuery& sq) {
     if (!q.empty()) {
         string up = q;
         for (auto& c : up) c = (char)std::toupper((unsigned char)c);
-        if (const TicketPtr* direct = tickets.find(up)) { pool = {*direct}; }
+        if (const TicketPtr* direct = tickets.find(up)) { pool = {*direct}; dsa::trace("HashMap", "tickets.find(\"" + up + "\")", "O(1)", "Exact ticket ID"); }
         else {
             std::optional<dsa::HashMap<string, bool>> ids;
             for (auto& w : words(q)) {
@@ -855,6 +889,7 @@ std::vector<TicketPtr> Engine::search(const SearchQuery& sq) {
                 }
             }
             if (ids) for (auto& k : ids->keys()) pool.push_back(tickets.get(k));
+            dsa::trace("HashMap", "keywords[word] ∩ …", "O(1) per word", "Inverted index: word → ticket IDs, " + N(pool.size()) + " matches");
         }
         have_pool = true;
     }
@@ -863,6 +898,7 @@ std::vector<TicketPtr> Engine::search(const SearchQuery& sq) {
             double lo = sq.date_from.value_or(-std::numeric_limits<double>::infinity());
             double hi = sq.date_to.value_or(std::numeric_limits<double>::infinity());
             pool = dsa::range_search(by_created, lo, hi, [](const TicketPtr& t) { return t->created_at; });
+            dsa::trace("Binary search", "range(from, to)", "O(log n)", "On the time-sorted ticket list, " + N(pool.size()) + " in range");
         } else pool = by_created;
     }
     double n = now();
@@ -891,6 +927,7 @@ std::vector<TicketPtr> Engine::search(const SearchQuery& sq) {
     };
     bool desc = sq.desc;
     out = dsa::merge_sort(out, [&](const TicketPtr& a, const TicketPtr& b) { return desc ? key_less(b, a) : key_less(a, b); });
+    dsa::trace("Merge sort", "sort " + N(out.size()) + " by " + sq.sort, "O(n log n)", "Stable sort of the result list");
     if (out.size() > sq.limit) out.resize(sq.limit);
     return out;
 }
@@ -948,6 +985,9 @@ json Engine::dashboard() {
     std::vector<std::pair<string, int>> bpairs;
     for (auto& b : campus::buildings()) if (bld_counts.contains(b.id)) bpairs.push_back({b.id, bld_counts.get(b.id)});
     auto hot = dsa::top_k(bpairs, 5);
+    dsa::trace("Binary search", "lower_bound × 28", "O(log n) each", "Reports per day for the 14-day trend");
+    dsa::trace("HashMap", "count by category / office / building", "O(n)", "One pass over " + N(all.size()) + " tickets");
+    dsa::trace("MinHeap (top-k)", "top_k(buildings, 5)", "O(n log k)", "Problem hotspots: a size-5 heap keeps the largest five");
     std::vector<TicketPtr> esc;
     for (auto& t : open_t) if (t->level >= 2 || n > t->due_at) esc.push_back(t);
     esc = dsa::merge_sort(esc, [](const TicketPtr& a, const TicketPtr& b) {
@@ -1053,6 +1093,10 @@ json Engine::summary(const Ticket& t, const User* viewer) {
 }
 
 json Engine::detail(const string& id, const User& viewer) {
+    if (const auto* tl = timelines.find(id)) {
+        dsa::trace("HashMap", "tickets.find(\"" + id + "\")", "O(1)", "Open the ticket by its ID");
+        dsa::trace("Doubly linked list", "walk timeline", "O(n)", N(tl->size()) + " history entries, oldest to newest");
+    }
     std::lock_guard<std::recursive_mutex> g(mtx);
     TicketPtr t = get(id);
     json d = summary(*t, &viewer);

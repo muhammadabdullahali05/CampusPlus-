@@ -32,6 +32,7 @@
 #include "dsa/linear.hpp"
 #include "dsa/sorting.hpp"
 #include "dsa/trie.hpp"
+#include "dsa/trace.hpp"
 
 struct EngineError : std::runtime_error { using std::runtime_error::runtime_error; };
 

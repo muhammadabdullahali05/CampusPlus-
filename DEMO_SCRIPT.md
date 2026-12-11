@@ -10,7 +10,7 @@
 
 > “Students see broken lights, leaks and Wi-Fi failures every day, but there is no single place to report them and no way to know whether anyone is fixing them. CampusPulse gives every problem an owner, a priority and a deadline.”
 
-Before you start, open the account menu (top right, after logging in) and switch on **Show data structures** so each page labels the structure behind it.
+**DSA on screen the whole time:** the **DSA** switch in the top bar is on by default, so each panel is labelled with its data structure. After every action, open the **DSA Inspector** (bottom left; it opens by itself after Submit, Take next and Undo) and read one or two lines aloud: *“HashMap lookup, O(1), no duplicate here; Dijkstra over 27 places found the Electrical team 195 m away; MaxHeap push, O(log n).”* Keep the `run.bat` window visible on a second screen: it prints the same trace from the C++ server. The **DSA Map** page (`/dsa`) is the summary slide: every structure, its complexity and where it is used.
 
 ### 2. A student reports a problem (2 min) · AF · Student portal, sign in as **Faheem**
 

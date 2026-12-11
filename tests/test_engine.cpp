@@ -2,6 +2,7 @@
 // SLA escalation with the time machine, restart recovery, search and dashboard.
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cstdio>
 #include <filesystem>
 
@@ -155,6 +156,19 @@ TEST_F(EngineTest, AlarmAfter24HoursUntilResolved) {
     eng->update_status(user("maintenance"), tid, "In Progress", "");
     eng->update_status(user("maintenance"), tid, "Resolved", "Chairs replaced.");
     EXPECT_FALSE(has(eng->alarms("Maintenance")));
+}
+
+TEST_F(EngineTest, DsaTraceRecordsTheStructuresUsed) {
+    std::vector<string> used;
+    {
+        dsa::TraceScope scope;
+        eng->submit(user("ali"), "power", "library", "Digital Section", 3, "Sockets in the digital section have no power.");
+        for (auto& o : scope.ops) used.push_back(o.ds);
+    }
+    for (string ds : {"HashMap", "Dijkstra", "MaxHeap", "MinHeap", "Queue", "Doubly linked list"})
+        EXPECT_NE(std::find(used.begin(), used.end(), ds), used.end()) << ds;
+    dsa::trace("HashMap", "outside", "O(1)");             // no scope: nothing is recorded, nothing breaks
+    EXPECT_FALSE(dsa::tracing());
 }
 
 TEST_F(EngineTest, RestartRebuildsStructures) {
