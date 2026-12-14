@@ -152,3 +152,14 @@ SQLite is the permanent store. On start-up every ticket is loaded into the in-me
 **Tech stack:** C++17 · Crow (HTTP server) · SQLite · inja templates · nlohmann/json · GoogleTest · CMake · HTML, CSS and JavaScript front end with Chart.js.
 
 **Third-party code (bundled, works offline):** Crow (BSD-3), Asio (Boost licence), inja (MIT), nlohmann/json (MIT), SQLite (public domain), GoogleTest (BSD-3), Chart.js 4.4.1 (MIT), Inter font (SIL OFL), Lucide icons (ISC). Campus geometry © OpenStreetMap contributors (ODbL).
+
+## Hosting online (free, Render)
+
+The repository includes a `Dockerfile` and `render.yaml`, so it deploys to any Docker host.
+
+1. Push this folder to a GitHub repository.
+2. Sign in at https://render.com with GitHub, choose **New > Blueprint**, and pick the repository.
+3. Render builds the C++ server and gives a public link such as `https://campuspulse.onrender.com`.
+
+On the free plan the app sleeps after 15 minutes without visitors (the first visit then takes about a minute),
+and the demo database is re-seeded whenever the service restarts.
