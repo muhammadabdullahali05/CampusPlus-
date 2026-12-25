@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% block title %}Campus Map{% endblock %}
-{% block crumb %}{{ n_buildings }} buildings · {{ n_teams }} repair team bases{% endblock %}
-{% block heading %}Live Campus Map{% endblock %}
+{% block title %}Live map{% endblock %}
+{% block crumb %}{{ n_buildings }} buildings · {{ n_teams }} repair teams{% endblock %}
+{% block heading %}Live map{% endblock %}
 {% block head %}
 <style>
   .mp{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px;align-items:start}
@@ -30,13 +30,13 @@
       <div class="card-b stack" style="gap:10px">
         <select class="input" id="rB"></select>
         <select class="input" id="rO">{% for o in offices %}<option>{{ o }}</option>{% endfor %}</select>
-        <button class="btn primary" id="rGo"><svg class="ic sm"><use href="#i-route"/></svg> Animate shortest path</button>
+        <button class="btn primary" id="rGo"><svg class="ic sm"><use href="#i-route"/></svg> Show shortest path</button>
         <div id="rOut" style="font-size:12.5px"></div>
       </div>
     </div>
     <div class="card">
       <div class="card-h"><h3 id="pTitle">Select a building</h3></div>
-      <div class="card-b" id="panel"><div class="muted" style="font-size:13px">Click any building on the map to see its open issues. Pulsing pins mark critical or overdue problems.</div></div>
+      <div class="card-b" id="panel"><div class="muted" style="font-size:13px">Select a building on the map to see its open issues. Pulsing pins are critical or overdue.</div></div>
     </div>
   </div>
 </div>
@@ -70,7 +70,7 @@ async function loadPins() {
     p.setAttribute('class', 'm-pin');
     p.innerHTML = `${hot ? `<circle class="halo" cx="${x}" cy="${y}" r="${r}" fill="${col}"/>` : ''}
       <circle cx="${x}" cy="${y}" r="${r}" fill="${col}" stroke="var(--map-bg)" stroke-width="3"/><text x="${x}" y="${y + 3.5}">${b.open}</text>
-      <title>${b.open} open issue(s) · ${b.reports} reports</title>`;
+      <title>${b.open} open issue${b.open === 1 ? '' : 's'} · ${b.reports} report${b.reports === 1 ? '' : 's'}</title>`;
     p.onclick = () => select(id);
     g.appendChild(p);
   });
@@ -84,7 +84,7 @@ function select(id, quiet) {
   const b = M.buildings.find(x => x.id === id), d = DATA.buildings[id];
   $('#pTitle').innerHTML = `${esc(b.name)} ${b.critical ? '<span class="badge sev-4">critical place · +5 priority</span>' : ''}`;
   $('#panel').innerHTML = d ? d.tickets.map(t => `<a class="mini-t" href="/tickets/${t.id}"><div class="row wrap" style="gap:6px"><span class="tid">${t.id}</span><b>${esc(t.category_label)}</b>${sevBadge(t.severity)}${lvlBadge(t.level)}</div>
-      <div class="muted" style="font-size:12px">${esc(t.spot)} · ${t.reports} report(s) · P ${t.priority} · <span class="countdown" data-due="${t.due_at}">${dur(t.due_at - nowS())}</span></div></a>`).join('')
+      <div class="muted" style="font-size:12px">${esc(t.spot)} · ${t.reports} report${t.reports === 1 ? '' : 's'} · P ${t.priority} · <span class="countdown" data-due="${t.due_at}">${dur(t.due_at - nowS())}</span></div></a>`).join('')
     : `<div class="empty" style="padding:16px">${icon('circle-check')}<div>No open issues here.</div></div>`;
   $('#rB').value = id;
 }

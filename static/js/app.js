@@ -11,7 +11,7 @@ async function api(url, body) {
   let data = {};
   try { data = await r.json(); } catch (e) {}
   if (data && data._dsa && window.dsaInspect) window.dsaInspect(url, body === undefined ? 'GET' : 'POST', data._dsa);
-  if (!r.ok || data.ok === false) throw new Error(data.error || `Request failed (${r.status})`);
+  if (!r.ok || data.ok === false) throw new Error(data.error || `Something went wrong (error ${r.status}). Please try again.`);
   return data;
 }
 
@@ -272,7 +272,7 @@ function drawCampus(svg, m, opt = {}) {
     if (!places) { try { places = (await meta()).buildings; } catch (e) { places = []; } }
     box = document.createElement('div');
     box.className = 'cmdk-bg';
-    box.innerHTML = `<div class="cmdk"><div class="cmdk-in">${icon('search')}<input placeholder="Jump to a page, place or ticket (e.g. library, CP-1042)…" autocomplete="off"><span class="kbd">Esc</span></div><div class="cmdk-list"></div>
+    box.innerHTML = `<div class="cmdk"><div class="cmdk-in">${icon('search')}<input placeholder="Search pages, places or tickets, e.g. CP-1042" autocomplete="off"><span class="kbd">Esc</span></div><div class="cmdk-list"></div>
       <div class="cmdk-foot"><span><span class="kbd">↑</span><span class="kbd">↓</span> move</span><span><span class="kbd">Enter</span> open</span></div></div>`;
     document.body.appendChild(box);
     const inp = box.querySelector('input');
@@ -289,7 +289,7 @@ function drawCampus(svg, m, opt = {}) {
   function render(q) {
     q = q.trim().toLowerCase();
     const pages = $$('.nav.tabs a').map(a => ({ic: a.dataset.icon || 'arrow-up-right', label: a.textContent.trim(), sub: 'Page', href: a.getAttribute('href')}));
-    const pl = places.map(b => ({ic: 'map-pin', label: b.name, sub: 'Show on Campus Guide', href: '/guide?place=' + b.id}));
+    const pl = places.map(b => ({ic: 'map-pin', label: b.name, sub: 'View on campus guide', href: '/guide?place=' + b.id}));
     const dir = places.map(b => ({ic: 'navigation', label: 'Directions to ' + b.name, sub: 'From the Main Gate', href: '/guide?from=main_gate&to=' + b.id}));
     const m = q.match(/^c[cp]-?(\d{3,5})$/);
     const tk = m ? [{ic: 'list-checks', label: 'Open ticket CP-' + m[1], sub: 'Ticket', href: '/tickets/CP-' + m[1]}] : [];
@@ -300,7 +300,7 @@ function drawCampus(svg, m, opt = {}) {
   }
   function paint() {
     box.querySelector('.cmdk-list').innerHTML = items.map((x, i) =>
-      `<div data-i="${i}" class="${i === on ? 'on' : ''}">${icon(x.ic, 'sm')}<span>${esc(x.label)}</span><small>${esc(x.sub)}</small></div>`).join('') || '<div class="muted" style="padding:14px">Nothing found</div>';
+      `<div data-i="${i}" class="${i === on ? 'on' : ''}">${icon(x.ic, 'sm')}<span>${esc(x.label)}</span><small>${esc(x.sub)}</small></div>`).join('') || '<div class="muted" style="padding:14px">No results</div>';
   }
   document.addEventListener('keydown', e => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); box ? close() : open(); }

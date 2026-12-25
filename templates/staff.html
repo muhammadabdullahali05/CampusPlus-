@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% block title %}Work Queue{% endblock %}
+{% block title %}Work queue{% endblock %}
 {% block crumb %}{{ me.office }} office{% endblock %}
-{% block heading %}Work Queue{% endblock %}
+{% block heading %}Work queue{% endblock %}
 {% block greeting %}<div class="greet">Signed in as {{ me.name }}</div>{% endblock %}
 {% block head %}
 <style>
@@ -51,7 +51,7 @@
       <div class="card-b"><svg class="heap-svg" id="heapSvg" viewBox="0 0 460 210"></svg><div class="arr" id="heapArr"></div></div>
     </div>
     <div class="card">
-      <div class="card-h"><h3>Recent changes</h3><span class="sub">Undo reverts the latest first</span><span class="dsa-chip">Stack</span>
+      <div class="card-h"><h3>Recent changes</h3><span class="sub">Latest first</span><span class="dsa-chip">Stack</span>
         <span class="right"><button class="btn sm" id="undoBtn"><svg class="ic sm"><use href="#i-undo-2"/></svg> Undo</button></span></div>
       <div class="card-b" id="undo"></div>
     </div>
@@ -98,7 +98,7 @@ async function load() {
   banner(d.load);
   drawHeap(d.heap);
   $('#undo').innerHTML = d.undo.length ? d.undo.slice(0, 6).map((u, i) => `<div class="undo-item"><span><span class="tid">${u.id}</span> was ${u.status}</span><span class="muted">${i === 0 ? 'Next to undo' : ''}</span></div>`).join('')
-    : '<div class="muted" style="font-size:12.5px">No changes yet. Status changes you make appear here and can be undone.</div>';
+    : '<div class="muted" style="font-size:12.5px">No changes yet. You can undo your status changes here.</div>';
   $('#undoBtn').disabled = !d.undo.length;
   $('#activity').innerHTML = d.activity.slice(0, 7).map(a => `<div style="padding:6px 0;border-bottom:1px solid var(--border)"><span class="tid">${a.ticket_id}</span> ${esc(a.note)}<div class="faint" style="font-size:11px">${esc(a.actor_name)} · ${ago(a.created_at)}</div></div>`).join('');
 }
@@ -107,17 +107,17 @@ function banner(L) {
   const el = $('#remind');
   if (!L || !L.open) return el.classList.add('hidden');
   const hrs = v => v >= 48 ? `${Math.floor(v / 24)} days` : `${Math.round(v)} h`;
-  const [acc, ic, title] = L.at_rector ? ['var(--crit)', 'landmark', `${L.at_rector} of your tickets ${L.at_rector > 1 ? 'are' : 'is'} on the Rector's desk`]
-    : L.overdue >= 3 || L.top_level >= 3 ? ['var(--crit)', 'triangle-alert', `${L.overdue} tickets are overdue. The faculty monitor is following them`]
-    : L.overdue ? ['var(--high)', 'clock', `${L.overdue} ticket${L.overdue > 1 ? 's are' : ' is'} past the deadline`]
+  const [acc, ic, title] = L.at_rector ? ['var(--crit)', 'landmark', `${L.at_rector} ticket${L.at_rector > 1 ? 's have' : ' has'} been escalated to the Rector`]
+    : L.overdue >= 3 || L.top_level >= 3 ? ['var(--crit)', 'triangle-alert', `${L.overdue} overdue ticket${L.overdue === 1 ? '' : 's'}. The faculty monitor has been notified`]
+    : L.overdue ? ['var(--high)', 'clock', `${L.overdue} ticket${L.overdue > 1 ? 's are' : ' is'} overdue`]
     : L.due_soon ? ['var(--med)', 'timer', `${L.due_soon} ticket${L.due_soon > 1 ? 's are' : ' is'} due within 6 hours`]
-    : ['var(--info)', 'bell', `You have ${L.open} open task${L.open > 1 ? 's' : ''}`];
+    : ['var(--info)', 'bell', `You have ${L.open} open ticket${L.open > 1 ? 's' : ''}`];
   const parts = [`${L.open} open`];
   if (L.overdue) parts.push(`${L.overdue} overdue (longest ${hrs(L.longest_overdue_h)})`);
   if (L.due_soon) parts.push(`${L.due_soon} due within 6 h`);
   const last = L.last_reminder && L.last_reminder.message ? ` Last reminder ${ago(L.last_reminder.created_at)}.` : '';
   el.style.setProperty('--acc', acc);
-  el.innerHTML = `<div class="vi">${icon(ic)}</div><div><b>${esc(title)}</b><p>${parts.join(' · ')}. Unresolved tickets move up to the head of office, the faculty monitor and then the Rector each time a deadline is missed.${last}</p></div>`;
+  el.innerHTML = `<div class="vi">${icon(ic)}</div><div><b>${esc(title)}</b><p>${parts.join(' · ')}. Each missed deadline escalates a ticket: first to the head of office, then the faculty monitor, then the Rector.${last}</p></div>`;
   el.classList.remove('hidden');
 }
 function drawHeap(h) {
@@ -132,21 +132,21 @@ function drawHeap(h) {
     out += `<g><circle cx="${x}" cy="${y}" r="17" fill="var(--surface)" stroke="${col}"/><text x="${x}" y="${y + 4}" fill="${col}">${Math.round(h[i].p)}</text>
       <text class="lbl" x="${x}" y="${y + 29}">${h[i].id.replace('CP-', '')}</text></g>`;
   }
-  svg.innerHTML = out || '<text x="230" y="100" fill="var(--muted)">empty heap</text>';
+  svg.innerHTML = out || '<text x="230" y="100" fill="var(--muted)">Empty heap</text>';
   $('#heapArr').innerHTML = h.map((x, i) => `<span title="index ${i}">${Math.round(x.p)}</span>`).join('') + (h.length ? '<span class="faint" style="background:none">← array form: children of i at 2i+1, 2i+2</span>' : '');
 }
 $('#queue').onclick = async e => {
   const b = e.target.closest('[data-st]'); if (!b) return;
-  try { await api(`/api/tickets/${b.dataset.id}/status`, {status: b.dataset.st}); toast(`${b.dataset.id} → ${b.dataset.st}`, b.dataset.st === 'Resolved' ? 'The student will be asked to confirm the fix.' : 'Status updated.', 'success'); load(); }
-  catch (err) { toast('Not possible', err.message, 'danger'); }
+  try { await api(`/api/tickets/${b.dataset.id}/status`, {status: b.dataset.st}); toast(`${b.dataset.id}: ${b.dataset.st}`, b.dataset.st === 'Resolved' ? 'The student will be asked to confirm the fix.' : 'Status updated.', 'success'); load(); }
+  catch (err) { toast("Couldn't update the status", err.message, 'danger'); }
 };
 $('#takeNext').onclick = async () => {
-  try { const r = await api('/api/staff/next', {}); toast(`${r.id} assigned to you`, 'The most urgent unassigned ticket in your queue.', 'success'); load(); }
-  catch (err) { toast('Nothing to take', err.message, 'warn'); }
+  try { const r = await api('/api/staff/next', {}); toast(`${r.id} assigned to you`, 'It was the most urgent unassigned ticket in your queue.', 'success'); load(); }
+  catch (err) { toast('No ticket assigned', err.message, 'warn'); }
 };
 $('#undoBtn').onclick = async () => {
   try { const r = await api('/api/staff/undo', {}); toast('Change undone', `${r.id} is back to ${r.status}.`, 'warn'); load(); }
-  catch (err) { toast('Nothing to undo', err.message, 'warn'); }
+  catch (err) { toast("Couldn't undo", err.message, 'warn'); }
 };
 skel($('#queue'), 5);
 load();

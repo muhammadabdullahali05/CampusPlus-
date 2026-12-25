@@ -326,7 +326,7 @@ std::vector<std::pair<string, bool>> Engine::reporter_names(const Ticket& t) {
 
 TicketPtr Engine::get(const string& id) const {
     const TicketPtr* t = tickets.find(id);
-    if (!t) throw EngineError("Ticket not found");
+    if (!t) throw EngineError("Ticket not found.");
     return *t;
 }
 
@@ -344,12 +344,12 @@ json Engine::submit(const User& u, const string& category, const string& buildin
                     string description, bool anonymous, std::optional<double> at) {
     std::lock_guard<std::recursive_mutex> g(mtx);
     const campus::Category* cat = campus::category(category);
-    if (!cat) throw EngineError("Unknown category");
-    if (!campus::has_spot(building, spot)) throw EngineError("Unknown location");
-    if (severity < 1 || severity > 4) throw EngineError("Invalid severity");
+    if (!cat) throw EngineError("Choose a valid problem type.");
+    if (!campus::has_spot(building, spot)) throw EngineError("Choose a valid location.");
+    if (severity < 1 || severity > 4) throw EngineError("Choose a valid severity.");
     description = trim(description);
-    if (description.size() < 10) throw EngineError("Please describe the problem in at least 10 characters");
-    if (description.size() > 1000) throw EngineError("Description is too long (max 1000 characters)");
+    if (description.size() < 10) throw EngineError("Describe the problem in at least 10 characters.");
+    if (description.size() > 1000) throw EngineError("Keep the description to 1,000 characters or fewer.");
     double n = at ? *at : now();
 
     string key = building + "|" + spot + "|" + category;
@@ -396,9 +396,9 @@ json Engine::submit(const User& u, const string& category, const string& buildin
     history(*t, "created", "Open", "Reported by " + (anonymous ? string("Anonymous student") : u.name), &u, n);
     history(*t, "routed", "Open", "Routed to " + office + " · " + team + " (" + std::to_string(t->team_distance) +
             " m away). Due in " + std::to_string(campus::sla_hours(severity)) + " h.", nullptr, n);
-    notify("office", office, tid, "New " + to_lower(campus::severity_label(severity)) + " ticket " + tid + ": " + cat->label +
+    notify("office", office, tid, "New " + to_lower(campus::severity_label(severity)) + "-severity ticket " + tid + ": " + cat->label +
            " at " + t->location(), severity == 4 ? "danger" : "info");
-    notify("user", std::to_string(u.id), tid, "Ticket " + tid + " created and sent to " + office + " (" + team + ").", "success");
+    notify("user", std::to_string(u.id), tid, "Ticket " + tid + " was sent to " + office + " (" + team + ").", "success");
     dsa::trace("Doubly linked list", "timeline.push_back × 2", "O(1)", "History: reported, routed");
     dsa::trace("Queue", "enqueue × 2", "O(1)", "Notifications to the office and to you, delivered in FIFO order");
     return {{"id", tid}, {"merged", false}, {"office", office}, {"team", team}, {"distance", t->team_distance},
@@ -408,7 +408,7 @@ json Engine::submit(const User& u, const string& category, const string& buildin
 json Engine::me_too(const User& u, const string& id, const string& note, bool anonymous, std::optional<double> at) {
     std::lock_guard<std::recursive_mutex> g(mtx);
     TicketPtr t = get(id);
-    if (!t->is_open()) throw EngineError("This ticket is no longer open");
+    if (!t->is_open()) throw EngineError("This ticket is no longer open.");
     double n = at ? *at : now();
     auto* reps = reporters.find(t->id);
     dsa::trace("HashMap", "reporters[" + t->id + "].contains(you)", "O(1)", reps->contains(u.id) ? "You already reported it" : "New reporter");
@@ -427,7 +427,7 @@ json Engine::me_too(const User& u, const string& id, const string& note, bool an
     save(*t);
     if (t->report_count == 3 || t->report_count == 5 || t->report_count == 10)
         notify("office", t->office, t->id, t->id + " has now been reported by " + std::to_string(t->report_count) + " students.", "warn");
-    notify("user", std::to_string(u.id), t->id, "Your report was merged into " + t->id + " (" +
+    notify("user", std::to_string(u.id), t->id, "Your report was added to " + t->id + " (" +
            std::to_string(t->report_count) + " students reported it).", "success");
     return {{"id", t->id}, {"merged", true}, {"already", false}, {"reports", t->report_count}, {"office", t->office},
             {"team", campus::node_name(t->team)}, {"distance", t->team_distance}, {"priority", t->priority}};
@@ -451,14 +451,14 @@ string Engine::take_next(const User& staff) {
             update_status(staff, t->id, "Assigned", "Picked from the top of the priority queue");
             return t->id;
         }
-    throw EngineError("No unassigned tickets in your queue");
+    throw EngineError("There are no unassigned tickets in your queue.");
 }
 
 TicketPtr Engine::update_status(const User& staff, const string& id, const string& st, const string& note) {
     std::lock_guard<std::recursive_mutex> g(mtx);
     TicketPtr t = get(id);
-    if (staff.role == "staff" && t->office != staff.office) throw EngineError("This ticket belongs to another office");
-    if (!allowed_transition(t->status, st)) throw EngineError("Cannot change status from " + t->status + " to " + st);
+    if (staff.role == "staff" && t->office != staff.office) throw EngineError("This ticket belongs to another office.");
+    if (!allowed_transition(t->status, st)) throw EngineError("You can't change the status from " + t->status + " to " + st + ".");
     dsa::trace("HashMap", "tickets.find(\"" + id + "\")", "O(1)", t->status + " → " + st);
     double n = now();
     json snap = {{"id", t->id}, {"status", t->status}, {"assigned_to", opt(t->assigned_to)}, {"resolved_at", opt(t->resolved_at)}};
@@ -469,7 +469,7 @@ TicketPtr Engine::update_status(const User& staff, const string& id, const strin
         t->resolved_at = n;
         office_heaps.find(t->office)->remove(t->id);                         // leaves the work queue
         dsa::trace("MaxHeap", "remove(" + t->id + ")", "O(log n)", "Resolved, so it leaves the " + t->office + " queue (position map finds it)");        if (open_index.get(t->dup_key()) == t->id) open_index.remove(t->dup_key());
-        notify("user", std::to_string(t->reporter_id), t->id, t->id + " was marked resolved. Please confirm the fix or reopen it.", "success");
+        notify("user", std::to_string(t->reporter_id), t->id, t->id + " is marked as resolved. Confirm the fix or reopen the ticket.", "success");
         for (long long uid : reporters.find(t->id)->keys())
             if (uid != t->reporter_id)
                 notify("user", std::to_string(uid), t->id, t->id + ", which you also reported, was resolved.", "success");
@@ -487,9 +487,9 @@ TicketPtr Engine::undo(const User& staff) {
     std::lock_guard<std::recursive_mutex> g(mtx);
     auto* stack = undo_stacks.find(staff.id);
     json snap;
-    if (!stack || !stack->pop(snap)) throw EngineError("Nothing to undo");     // last change undone first
+    if (!stack || !stack->pop(snap)) throw EngineError("There are no changes to undo.");     // last change undone first
     dsa::trace("Stack", "pop()", "O(1)", "The latest change is undone first (LIFO)");    TicketPtr t = get(snap["id"].get<string>());
-    if (t->status == "Closed") throw EngineError("The student has already closed this ticket");
+    if (t->status == "Closed") throw EngineError("The student has already closed this ticket.");
     bool was_out = !t->is_open();
     t->status = snap["status"].get<string>();
     t->assigned_to = snap["assigned_to"].is_null() ? std::nullopt : std::optional<long long>(snap["assigned_to"].get<long long>());
@@ -517,9 +517,9 @@ std::vector<json> Engine::undo_depth(long long staff_id) const {
 TicketPtr Engine::confirm(const User& u, const string& id, int rating, const string& feedback) {
     std::lock_guard<std::recursive_mutex> g(mtx);
     TicketPtr t = get(id);
-    if (!reporters.find(t->id)->contains(u.id)) throw EngineError("Only a student who reported this ticket can confirm it");
-    if (t->status != "Resolved") throw EngineError("Only resolved tickets can be confirmed");
-    if (rating < 1 || rating > 5) throw EngineError("Rating must be 1 to 5");
+    if (!reporters.find(t->id)->contains(u.id)) throw EngineError("Only students who reported this ticket can confirm the fix.");
+    if (t->status != "Resolved") throw EngineError("Only resolved tickets can be confirmed.");
+    if (rating < 1 || rating > 5) throw EngineError("Choose a rating from 1 to 5.");
     t->status = "Closed"; t->rating = rating; t->feedback = trim(feedback).substr(0, 500);
     t->closed_at = t->updated_at = now();
     history(*t, "closed", "Closed", "Fix confirmed by student · rated " + std::to_string(rating) + "/5" +
@@ -532,8 +532,8 @@ TicketPtr Engine::confirm(const User& u, const string& id, int rating, const str
 TicketPtr Engine::reopen(const User& u, const string& id, const string& reason) {
     std::lock_guard<std::recursive_mutex> g(mtx);
     TicketPtr t = get(id);
-    if (!reporters.find(t->id)->contains(u.id)) throw EngineError("Only a student who reported this ticket can reopen it");
-    if (t->status != "Resolved") throw EngineError("Only resolved tickets can be reopened");
+    if (!reporters.find(t->id)->contains(u.id)) throw EngineError("Only students who reported this ticket can reopen it.");
+    if (t->status != "Resolved") throw EngineError("Only resolved tickets can be reopened.");
     double n = now();
     t->status = "Reopened"; t->resolved_at.reset(); t->updated_at = n;
     t->deadline = t->due_at = n + campus::sla_hours(t->severity) * 3600.0;
@@ -545,7 +545,7 @@ TicketPtr Engine::reopen(const User& u, const string& id, const string& reason) 
     if (!open_index.contains(t->dup_key())) open_index.put(t->dup_key(), t->id);
     string r = trim(reason);
     history(*t, "reopened", "Reopened", "Reopened by student: " + (r.empty() ? string("not fixed") : r.substr(0, 300)), &u);
-    notify("office", t->office, t->id, t->id + " was REOPENED by the student.", "danger");
+    notify("office", t->office, t->id, t->id + " was reopened by the student.", "danger");
     save(*t);
     return t;
 }
@@ -556,8 +556,8 @@ TicketPtr Engine::reopen(const User& u, const string& id, const string& reason) 
 TicketPtr Engine::escalate(const User& m, const string& id, const string& note) {
     std::lock_guard<std::recursive_mutex> g(mtx);
     TicketPtr t = get(id);
-    if (!t->is_open()) throw EngineError("Ticket is not open");
-    if (t->level >= campus::MAX_LEVEL) throw EngineError("Already with the Rector, the highest level");
+    if (!t->is_open()) throw EngineError("This ticket isn't open.");
+    if (t->level >= campus::MAX_LEVEL) throw EngineError("This ticket is already with the Rector, the highest level.");
     t->level += 1;
     string by = m.role == "rector" ? "the Rector" : "the faculty monitor";
     dsa::trace("HashMap", "tickets.find(\"" + id + "\")", "O(1)", "Level " + N(t->level - 1) + " → " + N(t->level));
@@ -566,7 +566,7 @@ TicketPtr Engine::escalate(const User& m, const string& id, const string& note) 
             campus::level_label(t->level) + ")" + (note.empty() ? "" : ": " + note), &m);
     notify("office", t->office, t->id, t->id + " escalated to " + campus::level_label(t->level) + " by " + by + ".", "danger");
     if (t->level == campus::MAX_LEVEL)
-        notify("role", "rector", t->id, "ESCALATED TO YOU: " + t->id + " (" + campus::category(t->category)->label + ", " +
+        notify("role", "rector", t->id, "Escalated to you: " + t->id + " (" + campus::category(t->category)->label + ", " +
                t->location() + ", " + t->office + ")" + (note.empty() ? "" : ": " + note), "danger");
     save(*t);
     return t;
@@ -575,8 +575,8 @@ TicketPtr Engine::escalate(const User& m, const string& id, const string& note) 
 TicketPtr Engine::reassign(const User& m, const string& id, const string& office) {
     std::lock_guard<std::recursive_mutex> g(mtx);
     TicketPtr t = get(id);
-    if (!campus::is_office(office)) throw EngineError("Unknown office");
-    if (office == t->office) throw EngineError("Ticket is already with this office");
+    if (!campus::is_office(office)) throw EngineError("Choose a valid office.");
+    if (office == t->office) throw EngineError("This ticket is already with that office.");
     if (t->is_open()) office_heaps.find(t->office)->remove(t->id);
     string old = t->office;
     t->office = office;
@@ -612,18 +612,18 @@ std::vector<string> Engine::sla_check() {
         deadline_heap.push(t.deadline, tid);
         if (t.level >= campus::MAX_LEVEL) { save(t); continue; }
         t.level += 1;
-        history(t, "escalated", t.status, "Deadline missed by " + fmt1((n - t.due_at) / 3600) + " h → escalated to level " +
+        history(t, "escalated", t.status, "Deadline missed by " + fmt1((n - t.due_at) / 3600) + " h. Escalated to level " +
                 std::to_string(t.level) + " (" + campus::level_label(t.level) + ")", nullptr);
         string what = tid + " (" + campus::category(t.category)->label + ", " + t.location() + ", " + t.office + ")";
         if (t.level == 2)
-            notify("office", t.office, tid, "OVERDUE: " + tid + " escalated to Head of " + t.office + ".", "danger");
+            notify("office", t.office, tid, tid + " is overdue and has been escalated to the head of " + t.office + ".", "danger");
         else if (t.level == 3)
-            notify("role", "monitor", tid, "LEVEL 3: " + what + " is still unresolved.", "danger");
+            notify("role", "monitor", tid, "Escalated to level 3: " + what + " is still unresolved.", "danger");
         else {
-            notify("role", "rector", tid, "LEVEL 4 · RECTOR: " + what + " missed three deadlines, " +
+            notify("role", "rector", tid, "Escalated to you: " + what + " missed three deadlines and is " +
                    fmt1((n - t.due_at) / 3600) + " h overdue.", "danger");
-            notify("office", t.office, tid, tid + " is now on the Rector's desk: three deadlines missed.", "danger");
-            notify("role", "monitor", tid, "LEVEL 4: " + what + " has been escalated to the Rector.", "danger");
+            notify("office", t.office, tid, tid + " missed three deadlines and has been escalated to the Rector.", "danger");
+            notify("role", "monitor", tid, "Escalated to level 4: " + what + " is now with the Rector.", "danger");
         }
         save(t);
         escalated.push_back(tid);
@@ -672,8 +672,8 @@ int Engine::alarm_check() {
         if (days <= last) return;
         string span = days == 1 ? "24 hours" : std::to_string(days) + " days";
         history(*t, "alarm", t->status, "24-hour alarm raised at " + t->office + ": unresolved for " + span, nullptr);
-        notify("office", t->office, id, "ALARM: " + id + " (" + campus::category(t->category)->label + ", " + t->location() +
-               ") has been unresolved for " + span + ". Please act on it now.", "danger");
+        notify("office", t->office, id, "Alarm: " + id + " (" + campus::category(t->category)->label + ", " + t->location() +
+               ") has been unresolved for " + span + ". Please resolve it as soon as possible.", "danger");
         set_setting("alarm:" + id, std::to_string(days));
         ++raised;
     });
@@ -709,7 +709,7 @@ int Engine::ack_alarms(const User& staff) {
         if (!t->is_open() || t->office != staff.office || (n - t->created_at) / 3600 < ALARM_HOURS) return;
         if (n - std::stod(setting("ack:" + id, "-1e18")) < ALARM_SNOOZE_H * 3600) return;
         set_setting("ack:" + id, std::to_string(n));
-        history(*t, "alarm", t->status, "Alarm acknowledged by " + staff.name + ". It sounds again in 1 hour if still unresolved.", &staff);
+        history(*t, "alarm", t->status, "Alarm acknowledged by " + staff.name + ". It will sound again in 1 hour if still unresolved.", &staff);
         ++c;
     });
     return c;
@@ -755,19 +755,19 @@ int Engine::send_reminders() {
         double every = severe ? 2 : L.overdue > 0 ? 4 : 12;
         double last = std::stod(setting("remind:" + o, "-1e18"));
         if (n - last >= every * 3600) {
-            string msg = "Reminder: " + std::to_string(L.open) + " open task" + (L.open == 1 ? "" : "s") + " for " + o;
+            string msg = "Reminder: " + std::to_string(L.open) + " open ticket" + (L.open == 1 ? "" : "s") + " for " + o;
             if (L.overdue) msg += ", " + std::to_string(L.overdue) + " overdue (longest " + hours_text(L.oldest_overdue) + ")";
             if (L.due_soon) msg += ", " + std::to_string(L.due_soon) + " due within 6 h";
             msg += ".";
-            if (L.at_rector) msg += " " + std::to_string(L.at_rector) + " of them " + (L.at_rector == 1 ? "is" : "are") + " on the Rector's desk.";
-            else if (L.top_level >= 3) msg += " The faculty monitor is following these.";
+            if (L.at_rector) msg += " " + std::to_string(L.at_rector) + (L.at_rector == 1 ? " has" : " have") + " been escalated to the Rector.";
+            else if (L.top_level >= 3) msg += " The faculty monitor has been notified.";
             notify("office", o, "", msg, severe ? "danger" : (L.overdue || L.due_soon) ? "warn" : "info");
             set_setting("remind:" + o, std::to_string(n));
             ++sent;
         }
         if (L.overdue >= 3 && n - std::stod(setting("pileup:" + o, "-1e18")) >= 12 * 3600) {
-            string msg = "Work is piling up at " + o + ": " + std::to_string(L.overdue) + " overdue of " + std::to_string(L.open) +
-                         " open, longest " + hours_text(L.oldest_overdue) + ". The office has been reminded.";
+            string msg = o + " has " + std::to_string(L.overdue) + " overdue tickets out of " + std::to_string(L.open) +
+                         " open. The longest delay is " + hours_text(L.oldest_overdue) + ". The office has been reminded.";
             notify("role", "rector", "", msg, "warn");
             notify("role", "monitor", "", msg, "warn");
             set_setting("pileup:" + o, std::to_string(n));
@@ -779,15 +779,15 @@ int Engine::send_reminders() {
 // A reminder sent by hand from the Rector or the faculty monitor.
 json Engine::remind(const User& from, const string& office, const string& note) {
     std::lock_guard<std::recursive_mutex> g(mtx);
-    if (!campus::is_office(office)) throw EngineError("Unknown office");
+    if (!campus::is_office(office)) throw EngineError("Choose a valid office.");
     double n = now();
     if (n - std::stod(setting("manual:" + office, "-1e18")) < 10 * 60)
-        throw EngineError(office + " was reminded a few minutes ago");
+        throw EngineError(office + " was reminded less than 10 minutes ago.");
     OfficeLoad L = office_load(office, n);
     string who = from.role == "rector" ? "the Rector" : from.name + " (faculty monitor)";
     string msg = "Reminder from " + who + ": " + std::to_string(L.open) + " open, " + std::to_string(L.overdue) + " overdue";
     if (L.overdue) msg += " (longest " + hours_text(L.oldest_overdue) + ")";
-    msg += ". Please update or resolve them.";
+    msg += ". Please update or resolve these tickets.";
     if (!trim(note).empty()) msg += " Note: " + trim(note).substr(0, 200);
     notify("office", office, "", msg, "danger");
     set_setting("manual:" + office, std::to_string(n));

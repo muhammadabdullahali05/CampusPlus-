@@ -90,7 +90,7 @@ void play(Engine& e, Rng& rng, Ticket& t, const string& final_state, const User&
         double lvl_time = t.due_at;
         while (lvl_time <= now && t.level < 3) {
             t.level += 1;
-            e.history(t, "escalated", t.status, "Deadline missed → escalated to level " + std::to_string(t.level) + " (" +
+            e.history(t, "escalated", t.status, "Deadline missed. Escalated to level " + std::to_string(t.level) + " (" +
                       campus::level_label(t.level) + ")", nullptr, lvl_time);
             lvl_time += sla;
         }
@@ -170,9 +170,9 @@ bool seed(Engine& e, unsigned rng_seed) {
     User ali = user_by_name(e, "ali");
     e.tickets.for_each([&](const string&, const TicketPtr& t) {
         if (t->reporter_id == ali.id && t->status == "Resolved")
-            e.notify("user", std::to_string(ali.id), t->id, t->id + " was marked resolved. Please confirm the fix or reopen it.", "success");
+            e.notify("user", std::to_string(ali.id), t->id, t->id + " is marked as resolved. Confirm the fix or reopen the ticket.", "success");
     });
-    e.notify("role", "monitor", "", "Welcome back. Escalated tickets are listed on your dashboard.", "info");
+    e.notify("role", "monitor", "", "Escalated tickets are listed on your dashboard.", "info");
     e.dispatch();
     e.db.commit();
     e.load();

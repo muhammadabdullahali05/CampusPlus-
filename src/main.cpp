@@ -214,11 +214,11 @@ int main(int argc, char** argv) {
         // two portals: students get the Student portal, every office, the faculty monitor and the Rector get the Admin portal
         bool admin = role != "student";
         if (!admin) {
-            link("/student", "My Tickets", "house", "student_home");
+            link("/student", "My tickets", "house", "student_home");
             link("/report", "Report", "plus", "report_page");
-            link("/tickets", "Campus Issues", "list-checks", "tickets_page");
-            link("/guide", "Campus Guide", "navigation", "guide_page");
-            link("/map", "Live Map", "map", "map_page");
+            link("/tickets", "Campus issues", "list-checks", "tickets_page");
+            link("/guide", "Campus guide", "navigation", "guide_page");
+            link("/map", "Live map", "map", "map_page");
             link("/dsa", "DSA Map", "binary", "dsa_page");
             link("/lab", "DSA Lab", "cpu", "lab_page");
         } else {
@@ -274,9 +274,9 @@ int main(int argc, char** argv) {
     auto guard = [&](std::vector<string> roles, bool api, Handler h) {
         return [&, roles, api, h](const crow::request& req) -> crow::response {
             Ctx c = context(req);
-            if (!c.csrf_ok) return with_cookie(err("Invalid CSRF token"), c.token);
+            if (!c.csrf_ok) return with_cookie(err("Your session has expired. Refresh the page and try again."), c.token);
             if (!c.user) {
-                if (api) return with_cookie(err("Please log in", 401), c.token);
+                if (api) return with_cookie(err("Sign in to continue.", 401), c.token);
                 string u = req.url;
                 bool adm = u.rfind("/staff", 0) == 0 || u.rfind("/monitor", 0) == 0 || u.rfind("/rector", 0) == 0 ||
                            u.rfind("/oversight", 0) == 0 || u.rfind("/admin", 0) == 0;
@@ -284,7 +284,7 @@ int main(int argc, char** argv) {
                 return with_cookie(redirect(string(adm ? "/admin/login" : stu ? "/student/login" : "/login") + "?next=" + u), c.token);
             }
             if (!roles.empty() && std::find(roles.begin(), roles.end(), c.user->role) == roles.end()) {
-                if (api) return err("Not allowed for your role", 403);
+                if (api) return err("You don't have permission to do this.", 403);
                 return with_cookie(redirect("/"), c.token);   // a page of the other portal: go to your own home
             }
             dsa::TraceScope scope;                         // records every data-structure operation of this request
@@ -305,7 +305,7 @@ int main(int argc, char** argv) {
                 return with_cookie(std::move(r), c.token);
             }
             catch (const EngineError& e) { return err(e.what()); }
-            catch (const std::exception& e) { return err(string("Server error: ") + e.what(), 500); }
+            catch (const std::exception& e) { return err(string("Something went wrong. Please try again. Details: ") + e.what(), 500); }
         };
     };
     auto page = [&](std::vector<string> roles, Handler h) { return guard(std::move(roles), false, std::move(h)); };
@@ -356,8 +356,8 @@ int main(int argc, char** argv) {
             if (c.csrf_ok && !row.is_null() && auth::check_password(row["password_hash"].get<string>(), p)) {
                 bool is_student = row["role"].get<string>() == "student";
                 if (is_student != (portal == "student")) {
-                    c.s.flash = is_student ? "This is a student account. Please sign in through the Student portal."
-                                           : "This is a staff account. Please sign in through the Admin portal.";
+                    c.s.flash = is_student ? "This is a student account. Sign in through the Student portal."
+                                           : "This is a staff account. Sign in through the Admin portal.";
                 } else {
                     sessions.drop(c.token);
                     string token = auth::random_token(24);
@@ -525,7 +525,7 @@ int main(int argc, char** argv) {
     CROW_ROUTE(app, "/api/route")(api({}, [&](const crow::request& req, Ctx&) {
         string b = qparam(req, "building"), cat = qparam(req, "category"), office = qparam(req, "office");
         if (office.empty() && campus::category(cat)) office = campus::category(cat)->office;
-        if (!campus::building(b) || !campus::is_office(office)) return err("bad request");
+        if (!campus::building(b) || !campus::is_office(office)) return err("Choose a building and an office.");
         return json_resp(lab::dijkstra_trace(engine, b, office));
     }));
     CROW_ROUTE(app, "/api/report").methods("POST"_method)(api({"student"}, [&](const crow::request& req, Ctx& c) {
@@ -703,7 +703,7 @@ int main(int argc, char** argv) {
     CROW_ROUTE(app, "/api/time-warp").methods("POST"_method)(api({"monitor"}, [&](const crow::request& req, Ctx&) {
         json f = body(req);
         double hours = f.contains("hours") && f["hours"].is_number() ? f["hours"].get<double>() : 0;
-        if (hours < -24 * 30 || hours > 24 * 7) return err("Out of range");
+        if (hours < -24 * 30 || hours > 24 * 7) return err("Choose a smaller time change.");
         return ok(engine.time_warp(hours));
     }));
     CROW_ROUTE(app, "/api/time-reset").methods("POST"_method)(api({"monitor"}, [&](const crow::request&, Ctx&) {
@@ -712,8 +712,8 @@ int main(int argc, char** argv) {
 
     // --- Campus Guide ----------------------------------------------------
     static const std::map<string, string> WATCH = {
-        {"lights", "Poor lighting reported"}, {"power", "Power problem reported"}, {"water_leak", "Wet floor / leak reported"},
-        {"safety", "Safety concern reported"}, {"building", "Door or window damage reported"}, {"cleanliness", "Cleaning in progress"}};
+        {"lights", "Poor lighting reported"}, {"power", "Power problem reported"}, {"water_leak", "Wet floor or leak reported"},
+        {"safety", "Safety concern reported"}, {"building", "Door or window damage reported"}, {"cleanliness", "Cleaning needed"}};
     CROW_ROUTE(app, "/api/guide")(api({}, [&](const crow::request&, Ctx& c) {
         dsa::HashMap<string, int> issues;
         {
@@ -735,7 +735,7 @@ int main(int argc, char** argv) {
     }));
     CROW_ROUTE(app, "/api/guide/route")(api({}, [&](const crow::request& req, Ctx&) {
         string a = qparam(req, "from"), b = qparam(req, "to");
-        if (!campus::building(a) || !campus::building(b)) return err("Choose two places");
+        if (!campus::building(a) || !campus::building(b)) return err("Choose a start and a destination.");
         auto t0 = std::chrono::steady_clock::now();
         auto r = engine.graph.dijkstra(a, true);
         auto path = dsa::Graph::path_to(r.prev, b);
@@ -769,7 +769,7 @@ int main(int argc, char** argv) {
     CROW_ROUTE(app, "/api/lab/heap")(api({}, [&](const crow::request& req, Ctx&) {
         string office = qparam(req, "office");
         if (office.empty()) office = campus::OFFICES[0];
-        if (!campus::is_office(office)) return err("bad office");
+        if (!campus::is_office(office)) return err("Choose a valid office.");
         return json_resp(lab::heap_view(engine, office));
     }));
     CROW_ROUTE(app, "/api/lab/heap-sandbox").methods("POST"_method)(api({}, [&](const crow::request& req, Ctx&) {

@@ -42,8 +42,8 @@
       ? (live.length ? `24-hour alarm · ${A.length} unresolved issue${A.length > 1 ? 's' : ''}` : `Alarm acknowledged · ${A.length} still unresolved`)
       : `${A.length} issue${A.length > 1 ? 's' : ''} unresolved for over 24 hours ${where}`;
     const sub = STAFF
-      ? (live.length ? `Reported over a day ago and still not fixed. Oldest: ${o.id} ${o.category_label}, ${o.location}, waiting ${hrs(o.age_h)}.` : `It sounds again in an hour if they are still open. Resolve them to clear the alarm.`)
-      : `Oldest: ${o.id} at ${o.office}, waiting ${hrs(o.age_h)}. The office's alarm keeps sounding until it is resolved.`;
+      ? (live.length ? `Open for more than 24 hours. Oldest: ${o.id} ${o.category_label}, ${o.location}, waiting ${hrs(o.age_h)}.` : `The alarm will sound again in an hour unless these issues are resolved.`)
+      : `Oldest: ${o.id} at ${o.office}, waiting ${hrs(o.age_h)}. The office alarm repeats until it's resolved.`;
     const key = [state, A.map(a => a.id + a.acked).join(), muted].join('|');
     if (key !== sig) {
       sig = key;
@@ -54,12 +54,12 @@
         <div class="ab-act">
           ${STAFF ? `<button class="iconbtn" id="abMute" type="button" data-tip="${muted ? 'Turn alarm sound on' : 'Mute alarm sound'}" aria-label="${muted ? 'Turn alarm sound on' : 'Mute alarm sound'}">${icon(muted ? 'volume-x' : 'volume-2')}</button>` : ''}
           ${STAFF && live.length ? `<button class="btn sm ack" id="abAck" type="button">${icon('check', 'sm')} Acknowledge</button>` : ''}
-          ${!STAFF ? `<a class="btn sm" href="${ME.role === 'rector' ? '/rector' : '/oversight'}">See who is late</a>` : ''}
+          ${!STAFF ? `<a class="btn sm" href="${ME.role === 'rector' ? '/rector' : '/oversight'}">View overdue issues</a>` : ''}
         </div>`;
       const ack = document.getElementById('abAck'), mute = document.getElementById('abMute');
       if (ack) ack.onclick = async () => {
-        try { const r = await api('/api/alarms/ack', {}); toast('Alarm acknowledged', `${r.acknowledged} issue${r.acknowledged === 1 ? '' : 's'} noted. It sounds again in 1 hour if still unresolved.`, 'warn'); load(); }
-        catch (e) { toast('Not possible', e.message, 'danger'); }
+        try { const r = await api('/api/alarms/ack', {}); toast('Alarm acknowledged', `${r.acknowledged} issue${r.acknowledged === 1 ? '' : 's'} acknowledged. The alarm will sound again in 1 hour if still unresolved.`, 'warn'); load(); }
+        catch (e) { toast("Couldn't acknowledge the alarm", e.message, 'danger'); }
       };
       if (mute) mute.onclick = () => { muted = !muted; store('cp-alarm-mute', muted ? '1' : '0'); sig = ''; load(); if (!muted) ring(); };
       bar.classList.remove('hidden');

@@ -1,19 +1,19 @@
 {% extends "base.html" %}
 {% block title %}Tickets{% endblock %}
-{% block crumb %}{% if me.role == "student" %}Everything reported on campus{% else %}Search and filter{% endif %}{% endblock %}
-{% block heading %}{% if me.role == "student" %}Campus Issues{% else %}All Tickets{% endif %}{% endblock %}
+{% block crumb %}{% if me.role == "student" %}All reported issues{% else %}Search and filter{% endif %}{% endblock %}
+{% block heading %}{% if me.role == "student" %}Campus issues{% else %}All tickets{% endif %}{% endblock %}
 {% block content %}
 <div class="row wrap" style="gap:10px;margin-bottom:12px">
   <div class="seg" id="quickStatus" role="group" aria-label="Quick status filter">
     <button data-v="open" aria-pressed="false">Open</button><button data-v="overdue" aria-pressed="false">Overdue</button>
-    <button data-v="Resolved" aria-pressed="false">Awaiting confirmation</button><button data-v="Closed" aria-pressed="false">Closed</button><button data-v="" aria-pressed="false">Everything</button>
+    <button data-v="Resolved" aria-pressed="false">Awaiting confirmation</button><button data-v="Closed" aria-pressed="false">Closed</button><button data-v="" aria-pressed="false">All</button>
   </div>
 </div>
 <div class="card">
   <div class="card-b">
     <div class="row wrap" style="gap:10px">
       <div style="position:relative;flex:2;min-width:220px"><svg class="ic" style="position:absolute;left:11px;top:11px;color:var(--faint);width:16px;height:16px"><use href="#i-search"/></svg>
-        <input class="input" id="q" placeholder="Search by keyword or ticket ID, e.g. wifi, leak, CP-1042" style="padding-left:34px"></div>
+        <input class="input" id="q" placeholder="Search by keyword or ticket ID, e.g. CP-1042" style="padding-left:34px"></div>
       <select class="input" id="status" style="flex:1;min-width:130px"><option value="">Any status</option><option value="open" {% if me.role != "monitor" %}selected{% endif %}>All open</option><option value="overdue">Overdue</option>
         {% for s in ["Open","Assigned","In Progress","Resolved","Closed","Reopened"] %}<option>{{ s }}</option>{% endfor %}</select>
       <select class="input" id="category" style="flex:1;min-width:140px"><option value="">Any category</option>{% for c in categories %}<option value="{{ c.key }}">{{ c.label }}</option>{% endfor %}</select>
@@ -23,8 +23,8 @@
     </div>
     <div class="row between wrap" style="margin-top:12px">
       <div class="row wrap" style="gap:6px" id="algo"></div>
-      <div class="row" style="gap:6px"><label class="muted" for="sort" style="font-size:12.5px">Sort:</label>
-        <select class="input select-sm" id="sort"><option value="priority">Most urgent</option><option value="created">Newest first</option><option value="reports">Most reported</option><option value="due">Deadline soonest</option><option value="severity">Severity</option></select></div>
+      <div class="row" style="gap:6px"><label class="muted" for="sort" style="font-size:12.5px">Sort by</label>
+        <select class="input select-sm" id="sort"><option value="priority">Most urgent</option><option value="created">Newest first</option><option value="reports">Most reported</option><option value="due">Due soonest</option><option value="severity">Severity</option></select></div>
     </div>
   </div>
   <div style="overflow:auto">

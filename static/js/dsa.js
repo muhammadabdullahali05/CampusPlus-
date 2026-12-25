@@ -18,10 +18,10 @@
   const on = () => root.dataset.dsa === 'on';
   const POLL = /^\/api\/(notifications|alarms|dashboard|oversight|staff\/queue|dsa\/stats)/;
   const NICE = {
-    '/api/report': 'You submitted a report', '/api/staff/next': 'Take the next ticket', '/api/staff/undo': 'Undo the last change',
+    '/api/report': 'Submit a report', '/api/staff/next': 'Take the next ticket', '/api/staff/undo': 'Undo the last change',
     '/api/autocomplete': 'Location search as you type', '/api/guide/route': 'Walking directions', '/api/tickets': 'Search and filter tickets',
     '/api/dashboard': 'Dashboard refresh', '/api/oversight': 'Oversight refresh', '/api/staff/queue': 'Work queue refresh',
-    '/api/notifications': 'Notifications', '/api/alarms': '24-hour alarm check', '/api/remind': 'Send a reminder', '/api/time-warp': 'Demo clock moved forward'
+    '/api/notifications': 'Notifications', '/api/alarms': '24-hour alarm check', '/api/remind': 'Send a reminder', '/api/time-warp': 'Move the demo clock'
   };
   const label = (url, method) => {
     const path = url.split('?')[0];
@@ -43,7 +43,7 @@
     e.stopPropagation();
     if (menuToggle) menuToggle.click();
     else { if (on()) delete root.dataset.dsa; else root.dataset.dsa = 'on'; try { localStorage.setItem('cp-dsa', on() ? 'on' : 'off'); } catch (err) {} document.dispatchEvent(new Event('cp:dsa')); }
-    toast(on() ? 'DSA mode on' : 'DSA mode off', on() ? 'Each part of the page now shows the data structure behind it, and the DSA Inspector logs every operation.' : 'Data-structure labels hidden.', 'info');
+    toast(on() ? 'DSA mode on' : 'DSA mode off', on() ? 'Data structure labels are visible, and the DSA Inspector logs each operation.' : 'Data structure labels are hidden.', 'info');
   });
 
   /* ---------- the inspector ---------- */
@@ -52,12 +52,12 @@
   dock.innerHTML = `
     <button class="dsa-fab" id="dsaFab" type="button" aria-expanded="false" aria-controls="dsaPanel">${icon('cpu', 'sm')}<b>DSA Inspector</b><span class="n" id="dsaN">0</span></button>
     <section class="dsa-panel hidden" id="dsaPanel" aria-label="DSA Inspector">
-      <header><div><b>DSA Inspector</b><small>What the C++ server's data structures just did</small></div>
+      <header><div><b>DSA Inspector</b><small>Recent data structure operations on the C++ server</small></div>
         <a class="btn sm ghost" href="/dsa">${icon('binary', 'sm')} DSA Map</a>
         <button class="iconbtn" id="dsaClose" type="button" aria-label="Close">${icon('x', 'sm')}</button></header>
       <div class="dsa-legend" id="dsaLegend"></div>
       <div class="dsa-log" id="dsaLog"></div>
-      <footer>Shown for every action. Each line is one real operation, recorded by <code>src/dsa/trace.hpp</code> while the request ran.</footer>
+      <footer>Each line is one operation, recorded by <code>src/dsa/trace.hpp</code> while the request ran.</footer>
     </section>`;
   document.body.appendChild(dock);
   const panel = dock.querySelector('#dsaPanel'), fab = dock.querySelector('#dsaFab'), log = dock.querySelector('#dsaLog');
@@ -81,7 +81,7 @@
           <span class="ds" title="${esc(FILE[o.ds] ? 'src/' + FILE[o.ds] : '')}">${esc(o.ds)}</span>
           <code class="op">${esc(o.op)}</code><span class="big">${esc(o.cost)}</span>
           ${o.note ? `<small>${esc(o.note)}</small>` : ''}</li>`).join('')}</ol>
-      </div>`).join('') : '<div class="dsa-empty">Do something in the app (report, search, change a status) and the operations appear here.</div>';
+      </div>`).join('') : '<div class="dsa-empty">No operations yet. Submit a report, search or change a status to see them here.</div>';
     dock.querySelector('#dsaN').textContent = total;
     events.forEach(ev => ev.fresh = false);
   }

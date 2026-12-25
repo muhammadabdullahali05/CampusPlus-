@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}My Tickets{% endblock %}
+{% block title %}My tickets{% endblock %}
 {% block crumb %}Student portal{% endblock %}
 {% block heading %}<span id="hello">Welcome back</span>, {{ first }}{% endblock %}
 {% block head %}<style>
@@ -40,29 +40,29 @@
   .howto b{color:var(--text);font-weight:600}
   .rail h2 .ic{width:15px;height:15px;color:var(--faint);vertical-align:-2px;margin-right:4px}
 </style>{% endblock %}
-{% block greeting %}<div class="greet" id="summary">{% if open_n > 0 %}{{ open_n }} of your tickets {% if open_n == 1 %}is{% else %}are{% endif %} open{% else %}Nothing of yours is open right now{% endif %}{% if length(wait) > 0 %}, and {{ length(wait) }} {% if length(wait) == 1 %}needs{% else %}need{% endif %} your confirmation{% endif %}.</div>{% endblock %}
-{% block actions %}<a class="btn primary" href="/report"><svg class="ic sm"><use href="#i-plus"/></svg> Report Issue</a>{% endblock %}
+{% block greeting %}<div class="greet" id="summary">{% if open_n > 0 %}You have {{ open_n }} open {% if open_n == 1 %}ticket{% else %}tickets{% endif %}{% else %}You have no open tickets{% endif %}{% if length(wait) > 0 %}, and {{ length(wait) }} {% if length(wait) == 1 %}needs{% else %}need{% endif %} your confirmation{% endif %}.</div>{% endblock %}
+{% block actions %}<a class="btn primary" href="/report"><svg class="ic sm"><use href="#i-plus"/></svg> Report an issue</a>{% endblock %}
 {% block content %}
 <section class="s-hero" data-reveal>
   <div class="s-hero-t">
-    <span class="eyebrow">NUTECH Student portal</span>
-    <h2>Something broken on campus? <em>Report it.</em></h2>
-    <p>It goes straight to the right office with a deadline. If they miss it, it moves up to the head of office, the faculty monitor and then the Rector, and the office's alarm rings after 24 hours.</p>
-    <div class="row"><a class="btn brass lg" href="/report"><svg class="ic sm"><use href="#i-plus"/></svg> Report an issue</a><a class="btn lg ghost-l" href="/tickets">See campus issues</a></div>
-    <div class="s-hero-facts"><span><svg class="ic"><use href="#i-timer"/></svg>4 h deadline for critical</span><span><svg class="ic"><use href="#i-alarm-clock"/></svg>24-hour office alarm</span><span><svg class="ic"><use href="#i-landmark"/></svg>Rector oversight</span></div>
+    <span class="eyebrow">NUTECH student portal</span>
+    <h2>Report a problem <em>on campus</em></h2>
+    <p>Your report goes to the responsible office with a deadline. If it's missed, the ticket is escalated to the head of office, the faculty monitor and then the Rector. An alarm also sounds at the office after 24 hours.</p>
+    <div class="row"><a class="btn brass lg" href="/report"><svg class="ic sm"><use href="#i-plus"/></svg> Report an issue</a><a class="btn lg ghost-l" href="/tickets">View campus issues</a></div>
+    <div class="s-hero-facts"><span><svg class="ic"><use href="#i-timer"/></svg>4 h deadline for critical issues</span><span><svg class="ic"><use href="#i-alarm-clock"/></svg>24-hour office alarm</span><span><svg class="ic"><use href="#i-landmark"/></svg>Rector oversight</span></div>
   </div>
   <svg class="s-hero-map" id="heroMap" aria-hidden="true"></svg>
 </section>
 <div class="strip">
   <a class="cell acc-brand" href="#mine" data-f="all"><div class="k-l"><i></i>My reports</div><div class="k-v" data-count="{{ mine_count }}">{{ mine_count }}</div><div class="k-s">Including reports you joined</div></a>
-  <a class="cell acc-info" href="#mine" data-f="open"><div class="k-l"><i></i>Open</div><div class="k-v" data-count="{{ open_n }}">{{ open_n }}</div><div class="k-s">With an office now</div></a>
-  <a class="cell acc-accent" href="#mine" data-f="wait"><div class="k-l"><i></i>Awaiting your confirmation</div><div class="k-v" data-count="{{ length(wait) }}">{{ length(wait) }}</div><div class="k-s">Confirm the fix or reopen</div></a>
-  <a class="cell acc-ok" href="#mine" data-f="closed"><div class="k-l"><i></i>Resolved</div><div class="k-v" data-count="{{ closed_n }}">{{ closed_n }}</div><div class="k-s">Closed after confirmation</div></a>
+  <a class="cell acc-info" href="#mine" data-f="open"><div class="k-l"><i></i>Open</div><div class="k-v" data-count="{{ open_n }}">{{ open_n }}</div><div class="k-s">Not resolved yet</div></a>
+  <a class="cell acc-accent" href="#mine" data-f="wait"><div class="k-l"><i></i>Awaiting confirmation</div><div class="k-v" data-count="{{ length(wait) }}">{{ length(wait) }}</div><div class="k-s">Confirm or reopen</div></a>
+  <a class="cell acc-ok" href="#mine" data-f="closed"><div class="k-l"><i></i>Resolved</div><div class="k-v" data-count="{{ closed_n }}">{{ closed_n }}</div><div class="k-s">Confirmed and closed</div></a>
 </div>
 
 {% if length(wait) > 0 %}
 <div class="confirm">
-  <div class="hd"><svg class="ic sm"><use href="#i-circle-check"/></svg>The office says these are fixed <small>· please check and confirm</small></div>
+  <div class="hd"><svg class="ic sm"><use href="#i-circle-check"/></svg>Marked as fixed <small>· check and confirm</small></div>
   <div>
     {% for t in wait %}
     <div class="list-row" style="justify-content:space-between;flex-wrap:wrap">
@@ -84,10 +84,10 @@
         <button data-v="wait" aria-pressed="false">To confirm<span class="n" id="n-wait"></span></button>
         <button data-v="closed" aria-pressed="false">Closed<span class="n" id="n-closed"></span></button>
       </div>
-      <span class="right"><label class="muted" for="mineSort" style="font-size:12.5px">Sort</label>
+      <span class="right"><label class="muted" for="mineSort" style="font-size:12.5px">Sort by</label>
         <select class="input select-sm" id="mineSort">
-          <option value="new">Newest first</option><option value="old">Oldest first</option><option value="due">Deadline</option>
-          <option value="sev">Severity</option><option value="votes">Most upvoted</option><option value="status">Status</option>
+          <option value="new">Newest first</option><option value="old">Oldest first</option><option value="due">Due soonest</option>
+          <option value="sev">Severity</option><option value="votes">Most reported</option><option value="status">Status</option>
         </select></span>
     </div>
     <div class="card" id="mine"></div>
@@ -102,17 +102,17 @@
       <div class="quick" id="quick"></div>
     </section>
     <section>
-      <div class="section-h"><h2><svg class="ic"><use href="#i-trending-up"/></svg>Trending on campus</h2><span class="right"><a class="muted" href="/tickets?status=open&sort=reports" style="font-size:12.5px">View all</a></span></div>
+      <div class="section-h"><h2><svg class="ic"><use href="#i-trending-up"/></svg>Most reported on campus</h2><span class="right"><a class="muted" href="/tickets?status=open&sort=reports" style="font-size:12.5px">View all</a></span></div>
       <div class="trend" id="trending"></div>
     </section>
     <section>
       <div class="section-h"><h2>How reporting works</h2></div>
       <ol class="howto">
-        <li><b>Duplicate check.</b> The same problem at the same spot joins one ticket. <span class="dsa-chip">HashMap O(1)</span></li>
-        <li><b>Routing.</b> It goes to the responsible office and its nearest team. <span class="dsa-chip">Dijkstra</span></li>
-        <li><b>Priority.</b> Ranked by severity, reports, waiting time and location. <span class="dsa-chip">Max-Heap</span></li>
-        <li><b>Deadline.</b> Not fixed in time? It is escalated to senior faculty. <span class="dsa-chip">Min-Heap</span></li>
-        <li><b>Confirmation.</b> You confirm the fix and rate it, or reopen it.</li>
+        <li><b>Duplicate check.</b> Reports of the same problem in the same spot share one ticket. <span class="dsa-chip">HashMap O(1)</span></li>
+        <li><b>Routing.</b> Your report goes to the responsible office and its nearest team. <span class="dsa-chip">Dijkstra</span></li>
+        <li><b>Priority.</b> Based on severity, number of reports, waiting time and location. <span class="dsa-chip">Max-Heap</span></li>
+        <li><b>Deadline.</b> Overdue tickets are escalated to senior faculty. <span class="dsa-chip">Min-Heap</span></li>
+        <li><b>Confirmation.</b> Confirm the fix and rate it, or reopen the ticket.</li>
       </ol>
     </section>
   </aside>
@@ -137,9 +137,9 @@ const FILTERS = {all: () => true, open: t => t.is_open, wait: t => t.status === 
 let filter = 'all';
 Object.keys(FILTERS).forEach(k => { $('#n-' + k).textContent = MINE.filter(FILTERS[k]).length; });
 const EMPTY = {
-  all: `<div class="empty">${icon('inbox')}<div>You have not reported anything yet.</div><a class="btn primary sm" href="/report" style="margin-top:12px">${icon('plus', 'sm')} Report Issue</a></div>`,
-  open: `<div class="empty">${icon('circle-check')}<div>Nothing open. Everything you reported has been handled.</div></div>`,
-  wait: `<div class="empty">${icon('circle-check')}<div>No fixes are waiting for your confirmation.</div></div>`,
+  all: `<div class="empty">${icon('inbox')}<div>You haven't reported any issues yet.</div><a class="btn primary sm" href="/report" style="margin-top:12px">${icon('plus', 'sm')} Report an issue</a></div>`,
+  open: `<div class="empty">${icon('circle-check')}<div>You have no open tickets.</div></div>`,
+  wait: `<div class="empty">${icon('circle-check')}<div>No fixes to confirm.</div></div>`,
   closed: `<div class="empty">${icon('inbox')}<div>No closed tickets yet.</div></div>`,
 };
 function drawMine(animate) {
@@ -163,7 +163,7 @@ drawMine();
 const due = MINE.filter(t => t.is_open).sort((a, b) => a.due_at - b.due_at).slice(0, 4);
 $('#due').innerHTML = due.length ? due.map(t => `<a href="/tickets/${t.id}"><b>${esc(t.category_label)}</b><small><span class="tid">${t.id}</span> · ${esc(t.location)}</small>
   <span class="countdown" data-due="${t.due_at}">${dur(t.due_at - nowS())}</span></a>`).join('')
-  : `<div class="muted" style="font-size:13px;padding:6px 0">No deadlines. You have no open tickets.</div>`;
+  : `<div class="muted" style="font-size:13px;padding:6px 0">No upcoming deadlines.</div>`;
 const markSoon = () => $$('#due .countdown').forEach(el => el.classList.toggle('soon', +el.dataset.due - nowS() > 0 && +el.dataset.due - nowS() < 6 * 3600));
 markSoon(); setInterval(markSoon, 30000);
 
@@ -184,9 +184,9 @@ async function trending() {
         <div class="t-meta">${esc(t.location)} · ${esc(t.office)}</div></div>
       ${mineIds.has(t.id) ? `<span class="vote on" data-tip="You reported this">${icon('check', 'sm')} ${t.reports}</span>`
         : `<button class="vote" data-metoo="${t.id}" data-tip="I have this problem too">${icon('thumbs-up', 'sm')} ${t.reports}</button>`}</a>`).join('')
-      || `<div class="muted" style="font-size:13px;padding:6px 0">No open issues on campus right now.</div>`;
+      || `<div class="muted" style="font-size:13px;padding:6px 0">No open issues on campus.</div>`;
     rowsIn($('#trending'));
-  } catch (e) { $('#trending').innerHTML = `<div class="muted" style="font-size:13px">Could not load trending issues.</div>`; }
+  } catch (e) { $('#trending').innerHTML = `<div class="muted" style="font-size:13px">Couldn't load issues. Refresh the page to try again.</div>`; }
 }
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-metoo]');
@@ -199,7 +199,7 @@ document.addEventListener('click', async e => {
     b.innerHTML = `${icon('check', 'sm')} ${r.reports}`;
     toast('Report added', `${r.id} now has ${r.reports} reports.`, 'success');
     setTimeout(() => location.reload(), 1400);
-  } catch (err) { b.disabled = false; toast('Could not add your report', err.message, 'danger'); }
+  } catch (err) { b.disabled = false; toast("Couldn't add your report", err.message, 'danger'); }
 });
 trending();
 </script>

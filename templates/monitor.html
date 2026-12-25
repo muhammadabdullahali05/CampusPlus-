@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Dashboard{% endblock %}
 {% block crumb %}{% if me.role == "rector" %}Office of the Rector{% else %}Faculty monitor{% endif %}{% endblock %}
-{% block heading %}Campus Operations Dashboard{% endblock %}
+{% block heading %}Operations dashboard{% endblock %}
 {% block head %}
 <style>
   .dash{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:18px}
@@ -30,10 +30,10 @@
 {% endblock %}
 {% block content %}
 {% if me.role == "monitor" %}<div class="card warp" style="margin-bottom:16px">
-  <div style="flex:1;min-width:240px"><b style="font-weight:600">Demo clock</b><div class="muted" style="font-size:12.5px">Move the clock forward to test deadline escalation. <span class="dsa-chip">SLA min-heap</span></div></div>
+  <div style="flex:1;min-width:240px"><b style="font-weight:600">Demo clock</b><div class="muted" style="font-size:12.5px">Move the clock forward to test escalation. <span class="dsa-chip">SLA min-heap</span></div></div>
   <span class="tag" id="simNow">+0 h</span>
   <div class="seg"><button data-warp="1">+1 hour</button><button data-warp="6">+6 hours</button><button data-warp="24">+1 day</button></div>
-  <button class="btn sm ghost" id="warpReset"><svg class="ic sm"><use href="#i-rotate-ccw"/></svg> Real time</button>
+  <button class="btn sm ghost" id="warpReset"><svg class="ic sm"><use href="#i-rotate-ccw"/></svg> Reset clock</button>
   <a class="btn sm" href="/monitor/export.csv"><svg class="ic sm"><use href="#i-download"/></svg> Monthly report (CSV)</a>
 </div>{% endif %}
 
@@ -60,7 +60,7 @@
   </div>
 
   <div class="card c7">
-    <div class="card-h"><h3>When problems are reported</h3><span class="sub">Last 4 weeks</span><span class="dsa-chip">hash map</span>
+    <div class="card-h"><h3>Reports by day and time</h3><span class="sub">Last 4 weeks</span><span class="dsa-chip">hash map</span>
       <span class="right heat-legend" id="heatLegend"></span></div>
     <div class="card-b"><div class="heat" id="heat"></div></div>
   </div>
@@ -86,7 +86,7 @@
   <div class="card c4">
     <div class="card-h"><h3>Open by severity</h3></div>
     <div class="card-b" id="sev"></div>
-    <div class="card-h" style="padding-top:4px"><h3>Most urgent right now</h3><span class="right dsa-chip">max-heap tops</span></div>
+    <div class="card-h" style="padding-top:4px"><h3>Most urgent</h3><span class="right dsa-chip">max-heap tops</span></div>
     <div class="card-b" id="urgent" style="font-size:12.5px"></div>
   </div>
   <div class="card c4">
@@ -96,7 +96,7 @@
 </div>
 {% endblock %}
 {% block scripts %}
-<script src="/static/vendor/chart.umd.min.js?v=20261211a"></script>
+<script src="/static/vendor/chart.umd.min.js?v=20261225a"></script>
 <script>
 let charts = {};
 function chartDefaults() {
@@ -182,8 +182,8 @@ function render(d) {
   if (first) $('#gauge').innerHTML = gaugeSVG();
   if (gaugeV !== d.health) {
     setGauge(d.health);
-    const notes = d.health >= 85 ? ['On track', 'Most problems are fixed on time and ratings are good.']
-      : d.health >= 70 ? ['Some delays', 'Several tickets are past their deadline. See escalations below.']
+    const notes = d.health >= 85 ? ['On track', 'Most issues are fixed on time and ratings are good.']
+      : d.health >= 70 ? ['Some delays', 'Several tickets are overdue. See escalations below.']
       : ['Needs attention', 'Many tickets are overdue. Escalate or reassign the oldest ones.'];
     $('#hTitle').textContent = notes[0]; $('#hText').textContent = notes[1];
   }
@@ -228,7 +228,7 @@ function render(d) {
       <td>${t.level > 1 ? lvlBadge(t.level) : '<span class="tag">L1</span>'}</td>
       <td><span class="countdown" data-due="${t.due_at}">${dur(t.due_at - nowS())}</span></td>
       <td>${t.level < 4 ? `<button class="btn sm" onclick="event.stopPropagation();esc1('${t.id}')">${icon('flame', 'sm')} Escalate</button>` : ''}</td></tr>`).join('')
-      : `<tr><td colspan="6"><div class="empty">${icon('circle-check')}<div>No overdue tickets. Every office is on time.</div></div></td></tr>`) + '</tbody>';
+      : `<tr><td colspan="6"><div class="empty">${icon('circle-check')}<div>No escalated or overdue tickets.</div></div></td></tr>`) + '</tbody>';
 
   const tot = d.severity.reduce((s, x) => s + x.count, 0) || 1;
   const sc = {Critical: 'var(--crit)', High: 'var(--high)', Medium: 'var(--med)', Low: 'var(--low)'};
@@ -239,13 +239,13 @@ function render(d) {
   $('#feed').innerHTML = d.activity.map(a => `<div class="a k-${a.kind}"><div><span class="tid">${a.ticket_id}</span> ${esc(a.note)}<div class="faint" style="font-size:11px">${esc(a.actor_name)} · ${ago(a.created_at)}</div></div></div>`).join('');
 }
 async function load() { try { render(await api('/api/dashboard')); } catch (e) { console.error(e); } }
-async function esc1(id) { try { await api(`/api/tickets/${id}/escalate`, {}); toast('Escalated', `${id} moved up one level.`, 'warn'); load(); } catch (e) { toast('Not possible', e.message, 'danger'); } }
+async function esc1(id) { try { await api(`/api/tickets/${id}/escalate`, {}); toast('Escalated', `${id} was escalated one level.`, 'warn'); load(); } catch (e) { toast("Couldn't escalate the ticket", e.message, 'danger'); } }
 $$('[data-warp]').forEach(b => b.onclick = async () => {
   const r = await api('/api/time-warp', {hours: +b.dataset.warp});
-  toast(`Clock moved forward ${b.dataset.warp} h`, r.escalated.length ? `${r.escalated.length} ticket(s) escalated: ${r.escalated.slice(0, 5).join(', ')}` : 'No deadlines passed.', r.escalated.length ? 'danger' : 'info');
+  toast(`Clock moved forward ${b.dataset.warp} h`, r.escalated.length ? `${r.escalated.length} ticket${r.escalated.length === 1 ? '' : 's'} escalated: ${r.escalated.slice(0, 5).join(', ')}` : 'No deadlines passed.', r.escalated.length ? 'danger' : 'info');
   load(); pollNotifications();
 });
-if ($('#warpReset')) $('#warpReset').onclick = async () => { await api('/api/time-reset', {}); toast('Clock reset', 'Back to real time.', 'info'); load(); pollNotifications(); };
+if ($('#warpReset')) $('#warpReset').onclick = async () => { await api('/api/time-reset', {}); toast('Clock reset', 'The clock now shows real time.', 'info'); load(); pollNotifications(); };
 chartDefaults();
 document.addEventListener('cp:theme', () => { Object.values(charts).forEach(c => c.destroy()); charts = {}; chartDefaults(); $('#donut').dataset.key = ''; load(); });
 load();

@@ -1,15 +1,15 @@
 {% extends "base.html" %}
 {% block title %}DSA Map{% endblock %}
 {% block crumb %}Data Structures &amp; Algorithms{% endblock %}
-{% block heading %}How DSA runs CampusPulse{% endblock %}
-{% block greeting %}<div class="greet">Every feature of the app, the data structure behind it, its time complexity and the C++ file it lives in.</div>{% endblock %}
+{% block heading %}Data structures in CampusPulse{% endblock %}
+{% block greeting %}<div class="greet">Each feature with its data structure, time complexity and C++ source file.</div>{% endblock %}
 {% block actions %}<a class="btn" href="/lab"><svg class="ic sm"><use href="#i-cpu"/></svg> Open the DSA Lab</a>{% endblock %}
 {% block content %}
 <section class="dm-hero">
   <div>
     <span class="eyebrow">C++17 back end · src/dsa/</span>
-    <h2>Eight data structures and five algorithms, all written from scratch.</h2>
-    <p>The engine never uses <code>std::unordered_map</code>, <code>std::priority_queue</code> or <code>std::sort</code>: those are only used in the tests to check our own versions. The numbers on each card are live sizes read from the running server.</p>
+    <h2>Eight data structures and five algorithms, written from scratch</h2>
+    <p>The engine never uses <code>std::unordered_map</code>, <code>std::priority_queue</code> or <code>std::sort</code>. The tests use them to check our own versions. The number on each card is the live size on the running server.</p>
   </div>
   <div class="dm-flow" id="flow">
     <div style="--c:#3D7BE0"><i></i><span>HashMap</span><em>duplicate check</em></div>
@@ -23,10 +23,10 @@
 <div class="section-h"><h2>The data structures</h2><span class="sub">Live sizes from the server, refreshed every 5 s</span></div>
 <div class="dm-grid" id="cards"></div>
 
-<div class="section-h" style="margin-top:30px"><h2>Feature → data structure → complexity</h2><span class="sub">What the teacher sees on screen, and what runs underneath</span></div>
+<div class="section-h" style="margin-top:30px"><h2>Data structures by feature</h2><span class="sub">What runs behind each part of the app</span></div>
 <div class="card"><div class="card-b" style="padding:0;overflow-x:auto"><table class="tbl dm-table" id="features"></table></div></div>
 
-<div class="section-h" style="margin-top:30px"><h2>One report, step by step</h2><span class="sub">What happens inside the server when a student presses Submit</span></div>
+<div class="section-h" style="margin-top:30px"><h2>What happens when you submit a report</h2><span class="sub">Server operations, in order</span></div>
 <div class="card"><div class="card-b"><ol class="howto" id="journey" style="font-size:13.5px;gap:10px"></ol></div></div>
 {% endblock %}
 {% block scripts %}
@@ -36,39 +36,39 @@ const STRUCTS = [
   {ds: 'HashMap', name: 'Hash map (separate chaining)', file: 'src/dsa/hashmap.hpp', live: s => [s.tickets, 'tickets stored, plus ' + s.keywords + ' search words'], tab: 'hash',
    ops: [['put / get / remove', 'O(1) average'], ['resize (load > 0.75)', 'O(n), rare'], ['worst case (all in one chain)', 'O(n)']],
    uses: ['Find a ticket by its ID', 'Duplicate check: same place + same problem', 'Category → responsible office', 'Keyword index for search', 'Who already reported a ticket'],
-   why: 'Lookups happen on every request, so constant time matters most. Our own polynomial hash plus a mixer spreads CP-1041 and CP-1042 far apart.'},
+   why: 'Every request needs a lookup, so constant time matters most. Our polynomial hash and mixer spread similar IDs, such as CP-1041 and CP-1042, across buckets.'},
   {ds: 'MaxHeap', name: 'Indexed max-heap (priority queue)', file: 'src/dsa/heap.hpp', live: s => [s.in_heaps, 'open tickets across ' + Object.keys(s.office_heaps).length + ' office queues'], tab: 'heap',
    ops: [['push', 'O(log n)'], ['top (most urgent)', 'O(1)'], ['pop / remove', 'O(log n)'], ['update_key (position map)', 'O(log n)'], ['rebuild (heapify)', 'O(n)']],
    uses: ['Each office\'s work queue, most urgent first', '"Take next ticket" button', 'Priority rises when more students report it', 'Resolved tickets leave the queue'],
-   why: 'Staff always need the single most urgent job. A heap gives it in O(1) and keeps insertions cheap; a position map lets us change one ticket\'s priority without searching.'},
+   why: 'Staff always need the most urgent ticket. A heap returns it in O(1) and keeps insertions cheap. The position map lets us change one ticket\'s priority without searching.'},
   {ds: 'MinHeap', name: 'Min-heap of deadlines', file: 'src/dsa/heap.hpp', live: s => [s.deadline_heap, 'deadlines watched'], tab: 'sla',
    ops: [['push', 'O(log n)'], ['peek earliest', 'O(1)'], ['pop', 'O(log n)'], ['SLA check with k overdue', 'O(k log n)']],
    uses: ['SLA deadlines: 4 h critical … 7 days low', 'Escalation to head of office → faculty monitor → Rector', 'Inside Dijkstra (closest place next)', 'Top-5 hotspots (size-5 heap)'],
-   why: 'Every 5 seconds the server only looks at the top of this heap, so checking deadlines costs almost nothing even with thousands of tickets. Stale entries are skipped (lazy deletion).'},
+   why: 'Every 5 seconds the server checks only the top of this heap, so the cost depends on how many tickets are overdue, not on the total. Stale entries are skipped (lazy deletion).'},
   {ds: 'Dijkstra', name: 'Graph + Dijkstra\'s shortest path', file: 'src/dsa/graph.hpp', live: s => [s.graph_nodes, 'places on the campus graph'], tab: 'dijkstra',
    ops: [['dijkstra (with our MinHeap)', 'O((V+E) log V)'], ['path back via prev[]', 'O(path length)'], ['adjacency list memory', 'O(V+E)']],
    uses: ['Route a new ticket to the nearest maintenance team', 'Walking directions in the Campus Guide', 'Live Map "nearest team" animation', 'Warn about open issues on your route'],
-   why: 'The campus is a weighted graph of walkways (metres). Dijkstra finds the true shortest walk; the result decides which team gets the job.'},
+   why: 'The campus is a weighted graph of walkways, measured in metres. Dijkstra finds the shortest walk, which decides which team gets the ticket.'},
   {ds: 'Trie', name: 'Trie (prefix tree)', file: 'src/dsa/trie.hpp', live: s => [s.trie_nodes, 'nodes for ' + s.trie_words + ' campus locations'], tab: 'trie',
    ops: [['insert word of length L', 'O(L)'], ['starts_with(prefix)', 'O(L + k)'], ['memory', 'O(total letters)']],
    uses: ['Location autocomplete while reporting', 'Campus Guide search box', 'Typing "lab" finds Engineering Labs · Lab 3'],
-   why: 'Autocomplete runs on every key press. A trie answers in time that depends on what you typed, not on how many rooms the campus has.'},
+   why: 'Autocomplete runs on every key press. The cost of a trie search depends on what you typed, not on how many rooms the campus has.'},
   {ds: 'Queue', name: 'Queue (circular array, FIFO)', file: 'src/dsa/linear.hpp', live: s => [s.queue, 'notifications waiting to be delivered'], tab: 'linear',
    ops: [['enqueue', 'O(1)'], ['dequeue', 'O(1)'], ['grow (doubling)', 'O(n), rare']],
-   uses: ['Every notification: new ticket, overdue, alarm, reminder', 'Delivered in the exact order they happened'],
-   why: 'Alerts must arrive first-come, first-served. A circular array never shifts elements, so both ends are constant time.'},
+   uses: ['Every notification: new ticket, overdue, alarm, reminder', 'Delivered in the order they happened'],
+   why: 'Alerts are delivered first in, first out. A circular array never shifts elements, so both ends are constant time.'},
   {ds: 'Stack', name: 'Stack (LIFO)', file: 'src/dsa/linear.hpp', live: s => [s.undo, 'changes that staff can undo'], tab: 'linear',
    ops: [['push', 'O(1)'], ['pop', 'O(1)'], ['peek', 'O(1)']],
    uses: ['Undo for office staff (latest change first)', 'Rebuilding a walking path from Dijkstra\'s prev[]'],
-   why: 'Undo must reverse the most recent action first: exactly last in, first out.'},
+   why: 'Undo reverses the most recent action first, which is last in, first out.'},
   {ds: 'Doubly linked list', name: 'Doubly linked list', file: 'src/dsa/linear.hpp', live: s => [s.timeline, 'history entries across all tickets'], tab: 'linear',
    ops: [['push_back', 'O(1)'], ['walk in order', 'O(n)'], ['remove a known node', 'O(1)']],
    uses: ['Each ticket\'s timeline: reported, routed, assigned, escalated, alarm, resolved'],
-   why: 'A timeline only grows at the end and is read in order, which is what a linked list does best.'},
+   why: 'A timeline only grows at the end and is read in order, which suits a linked list.'},
   {ds: 'Merge sort', name: 'Merge sort (stable)', file: 'src/dsa/sorting.hpp', live: s => [s.sorted_list, 'tickets kept sorted by time'], tab: 'bench',
    ops: [['sort n items', 'O(n log n)'], ['extra memory', 'O(n)'], ['stable', 'equal items keep order']],
    uses: ['Sorting search results by any column', 'Escalations and longest delays', 'Department ranking on the Oversight page'],
-   why: 'Guaranteed O(n log n) even in the worst case, and stable, so ties stay in a sensible order.'},
+   why: 'It is O(n log n) even in the worst case, and stable, so ties keep their order.'},
   {ds: 'Binary search', name: 'Binary search', file: 'src/dsa/sorting.hpp', live: s => [s.sorted_list, 'items searchable by date'], tab: 'bench',
    ops: [['lower_bound', 'O(log n)'], ['range (from, to)', 'O(log n + r)']],
    uses: ['Date filters on All Tickets', '14-day "reported vs resolved" trend chart'],
@@ -98,8 +98,8 @@ const JOURNEY = [
   ['HashMap', 'category_office.get(category)', 'O(1)', 'The category decides the office (e.g. Fan / AC → Electrical).'],
   ['Dijkstra', 'nearest(building, office teams)', 'O((V+E) log V)', 'The nearest team of that office is found by walking distance on the campus graph.'],
   ['HashMap', 'tickets.put(id, ticket)', 'O(1)', 'The ticket is stored by its ID and its words go into the search index.'],
-  ['MaxHeap', 'office_heaps[office].push(id, priority)', 'O(log n)', 'It joins the office\'s work queue in the right place by urgency.'],
-  ['MinHeap', 'deadline_heap.push(deadline, id)', 'O(log n)', 'Its deadline is watched; missing it escalates to head of office, monitor, then Rector.'],
+  ['MaxHeap', 'office_heaps[office].push(id, priority)', 'O(log n)', 'It joins the office\'s work queue, ordered by urgency.'],
+  ['MinHeap', 'deadline_heap.push(deadline, id)', 'O(log n)', 'The deadline is tracked. If it is missed, the ticket goes to the head of office, then the monitor, then the Rector.'],
   ['Doubly linked list', 'timeline.push_back(event)', 'O(1)', '"Reported" and "Routed" are added to the ticket history.'],
   ['Queue', 'notifications.enqueue(...)', 'O(1)', 'The office and the student are notified in order.'],
 ];
@@ -116,7 +116,7 @@ function cards(s) {
         <table class="dm-ops">${x.ops.map(o => `<tr><td>${esc(o[0])}</td><td>${esc(o[1])}</td></tr>`).join('')}</table>
         <ul>${x.uses.map(u => `<li>${esc(u)}</li>`).join('')}</ul>
         <p class="why"><b>Why this structure:</b> ${esc(x.why)}</p>
-        <a class="btn sm ghost" style="margin-top:10px" href="/lab#${x.tab}">${icon('play', 'sm')} See it animated in the Lab</a>
+        <a class="btn sm ghost" style="margin-top:10px" href="/lab#${x.tab}">${icon('play', 'sm')} Open in the DSA Lab</a>
       </div>
     </div>`; }).join('');
 }

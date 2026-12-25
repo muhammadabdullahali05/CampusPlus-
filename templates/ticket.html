@@ -41,7 +41,7 @@
           <div class="s {% if s.done %}done{% endif %} {% if s.cur %}cur{% endif %}"><i>{% if s.check %}✓{% else %}{{ loop.index1 }}{% endif %}</i>{{ s.label }}</div>
         {% endfor %}
       </div>
-      {% if t.status == "Reopened" %}<div class="note" style="margin-top:12px;border-color:var(--crit)">The student reopened this ticket because the problem was not fixed. It is back in the work queue.</div>{% endif %}
+      {% if t.status == "Reopened" %}<div class="note" style="margin-top:12px;border-color:var(--crit)">The student reopened this ticket because the problem wasn't fixed. It's back in the work queue.</div>{% endif %}
     </div></div>
 
     <div class="card">
@@ -77,7 +77,7 @@
         <svg class="campus" id="mini"></svg>
         <div style="margin-top:10px;font-size:13px"><b>{{ t.team_name }}</b> · {{ t.team_distance }} m walk<div class="muted" style="font-size:12px">{{ t.route_text }}</div>
         {% if t.assigned_name %}<div style="margin-top:4px">Handled by <b>{{ t.assigned_name }}</b></div>{% endif %}</div>
-        <a class="btn sm" style="margin-top:12px" href="/guide?place={{ t.building }}"><svg class="ic sm"><use href="#i-navigation"/></svg> Find it on the Campus Guide</a>
+        <a class="btn sm" style="margin-top:12px" href="/guide?place={{ t.building }}"><svg class="ic sm"><use href="#i-navigation"/></svg> View on campus guide</a>
       </div>
     </div>
 
@@ -88,17 +88,17 @@
         {% if t.status == "Resolved" and t.is_reporter %}
           <div style="font-weight:600">Was the problem fixed?</div>
           <div class="stars" id="stars">{% for i in range(5) %}<button data-v="{{ i + 1 }}" class="{% if i < 4 %}on{% endif %}"><svg viewBox="0 0 24 24"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg></button>{% endfor %}</div>
-          <input class="input" id="fb" placeholder="Optional feedback for the team">
-          <button class="btn primary" id="btnConfirm"><svg class="ic sm"><use href="#i-thumbs-up"/></svg> Yes, confirm fix</button>
-          <input class="input" id="why" placeholder="If not fixed, tell us why">
-          <button class="btn" id="btnReopen"><svg class="ic sm"><use href="#i-rotate-ccw"/></svg> No, reopen ticket</button>
+          <input class="input" id="fb" placeholder="Feedback for the team (optional)">
+          <button class="btn primary" id="btnConfirm"><svg class="ic sm"><use href="#i-thumbs-up"/></svg> Confirm fix</button>
+          <input class="input" id="why" placeholder="What still needs fixing?">
+          <button class="btn" id="btnReopen"><svg class="ic sm"><use href="#i-rotate-ccw"/></svg> Reopen ticket</button>
         {% else if t.is_open and not t.is_reporter %}
           <button class="btn primary" id="btnMeToo"><svg class="ic sm"><use href="#i-thumbs-up"/></svg> I have this problem too</button>
-          <div class="muted" style="font-size:12px">Adds you to the list of students affected by this problem. <span class="dsa-chip">heap update-key O(log n)</span></div>
+          <div class="muted" style="font-size:12px">Adds your report to this ticket. <span class="dsa-chip">heap update-key O(log n)</span></div>
         {% else if t.status == "Closed" %}
           <div>Closed · rated <b>{{ t.rating }}/5</b>{% if t.feedback %} · “{{ t.feedback }}”{% endif %}</div>
         {% else %}
-          <div class="muted">You'll be notified at every step. Nothing to do right now.</div>
+          <div class="muted">No action needed right now.</div>
         {% endif %}
       {% else if me.role == "staff" %}
         {% if t.staff_can_act %}
@@ -106,7 +106,7 @@
           <div class="grid g3" style="gap:8px">
             {% if t.status == "Open" or t.status == "Reopened" %}<button class="btn" data-st="Assigned">Assign to me</button>{% endif %}
             {% if t.status != "In Progress" %}<button class="btn" data-st="In Progress">Start work</button>{% endif %}
-            <button class="btn primary" data-st="Resolved">Mark resolved</button>
+            <button class="btn primary" data-st="Resolved">Mark as resolved</button>
           </div>
         {% else if t.office != me.office %}
           <div class="muted">This ticket belongs to {{ t.office }}.</div>
@@ -116,7 +116,7 @@
         {% if t.is_open %}
           <button class="btn danger" id="btnEsc" {% if t.level >= 3 %}disabled{% endif %}><svg class="ic sm"><use href="#i-flame"/></svg> Escalate to level {{ t.next_level }}</button>
           <div class="row"><select class="input" id="office">{% for o in offices %}<option {% if o == t.office %}selected{% endif %}>{{ o }}</option>{% endfor %}</select><button class="btn" id="btnReassign">Reassign</button></div>
-        {% else %}<div class="muted">Ticket is {{ t.status_lower }}.</div>{% endif %}
+        {% else %}<div class="muted">This ticket is {{ t.status_lower }}.</div>{% endif %}
       {% endif %}
       </div>
     </div>
@@ -140,15 +140,15 @@ if (ring) {
 }
 const act = async (url, body, okMsg) => {
   try { await api(url, body); toast('Done', okMsg, 'success'); setTimeout(() => location.reload(), 700); }
-  catch (e) { toast('Not possible', e.message, 'danger'); }
+  catch (e) { toast("Couldn't update the ticket", e.message, 'danger'); }
 };
 let rating = 4;
 $('#stars') && ($('#stars').onclick = e => { const b = e.target.closest('button'); if (!b) return; rating = +b.dataset.v; $$('#stars button').forEach(x => x.classList.toggle('on', +x.dataset.v <= rating)); });
-$('#btnConfirm') && ($('#btnConfirm').onclick = () => act(`/api/tickets/${T.id}/confirm`, {rating, feedback: $('#fb').value}, 'Thanks! The ticket is closed.'));
-$('#btnReopen') && ($('#btnReopen').onclick = () => act(`/api/tickets/${T.id}/reopen`, {reason: $('#why').value}, 'Reopened and sent back to the office.'));
+$('#btnConfirm') && ($('#btnConfirm').onclick = () => act(`/api/tickets/${T.id}/confirm`, {rating, feedback: $('#fb').value}, 'Ticket closed. Thanks for confirming.'));
+$('#btnReopen') && ($('#btnReopen').onclick = () => act(`/api/tickets/${T.id}/reopen`, {reason: $('#why').value}, 'Ticket reopened and sent back to the office.'));
 $('#btnMeToo') && ($('#btnMeToo').onclick = () => act(`/api/tickets/${T.id}/metoo`, {}, 'Your report was added.'));
-$$('[data-st]').forEach(b => b.onclick = () => act(`/api/tickets/${T.id}/status`, {status: b.dataset.st, note: $('#note').value}, `Status set to ${b.dataset.st}.`));
-$('#btnEsc') && ($('#btnEsc').onclick = () => act(`/api/tickets/${T.id}/escalate`, {}, 'Escalated.'));
-$('#btnReassign') && ($('#btnReassign').onclick = () => act(`/api/tickets/${T.id}/reassign`, {office: $('#office').value}, 'Reassigned and re-routed.'));
+$$('[data-st]').forEach(b => b.onclick = () => act(`/api/tickets/${T.id}/status`, {status: b.dataset.st, note: $('#note').value}, `Status changed to ${b.dataset.st}.`));
+$('#btnEsc') && ($('#btnEsc').onclick = () => act(`/api/tickets/${T.id}/escalate`, {}, 'Ticket escalated.'));
+$('#btnReassign') && ($('#btnReassign').onclick = () => act(`/api/tickets/${T.id}/reassign`, {office: $('#office').value}, 'Ticket reassigned to a new team.'));
 </script>
 {% endblock %}

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% block title %}Report an Issue{% endblock %}
+{% block title %}Report an issue{% endblock %}
 {% block crumb %}Student portal{% endblock %}
-{% block heading %}Report an Issue{% endblock %}
+{% block heading %}Report an issue{% endblock %}
 {% block head %}
 <style>
   .rep{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start}
@@ -57,7 +57,7 @@
     <div class="divider" style="margin:22px 0"></div>
     <div class="sec-t"><span class="n">2</span> Where is it?</div>
     <div class="ac">
-      <input class="input" id="loc" placeholder="Start typing… e.g. “lab 3”, “hostel b”, “library”" autocomplete="off">
+      <input class="input" id="loc" placeholder="Search for a place, e.g. Lab 3 or Library" autocomplete="off">
       <div class="ac-list hidden" id="acList"></div>
     </div>
     <div class="row" style="margin-top:8px;gap:8px">
@@ -75,8 +75,8 @@
     </div>
 
     <div class="divider" style="margin:22px 0"></div>
-    <div class="sec-t"><span class="n">4</span> Describe it</div>
-    <textarea class="input" id="desc" rows="4" maxlength="1000" placeholder="What exactly is wrong? Since when? Any danger?"></textarea>
+    <div class="sec-t"><span class="n">4</span> Describe the problem</div>
+    <textarea class="input" id="desc" rows="4" maxlength="1000" placeholder="What's wrong, when did it start, and is it a safety risk?"></textarea>
     <div class="row between" style="margin-top:12px">
       <label class="switch"><input type="checkbox" id="anon"><i></i> <span>Report anonymously <span class="muted" style="font-weight:500">· staff won't see your name</span></span></label>
       <span class="muted" style="font-size:12px" id="cc">0 / 1000</span>
@@ -89,7 +89,7 @@
 
   <div class="stack" style="position:sticky;top:84px">
     <div class="card prev">
-      <div class="card-h"><h3>Where your report will go</h3><span class="right dsa-chip">Dijkstra · O((V+E) log V)</span></div>
+      <div class="card-h"><h3>Where your report goes</h3><span class="right dsa-chip">Dijkstra · O((V+E) log V)</span></div>
       <div class="card-b">
         <svg class="campus" id="mini"></svg>
         <div class="kv" style="margin-top:12px" id="kv"><span>Office</span><b>Choose a problem type</b></div>
@@ -109,8 +109,8 @@ let M, map;
 (async function init() {
   M = await meta();
   $('#cats').innerHTML = M.categories.map(c => `<button class="cat dept-${c.office.toLowerCase().split(' ')[0]}" data-k="${c.key}" aria-pressed="false"><span class="dept-badge">${icon(c.icon)}</span><span class="tick">${icon('check')}</span><span><b>${esc(c.label)}</b><small>${esc(c.office)}</small></span></button>`).join('');
-  $('#bSel').innerHTML = '<option value="">Building…</option>' + M.buildings.map(b => `<option value="${b.id}">${esc(b.name)}${b.critical ? ' ★' : ''}</option>`).join('');
-  $('#sSel').innerHTML = '<option value="">Spot…</option>';
+  $('#bSel').innerHTML = '<option value="">Select a building</option>' + M.buildings.map(b => `<option value="${b.id}">${esc(b.name)}${b.critical ? ' ★' : ''}</option>`).join('');
+  $('#sSel').innerHTML = '<option value="">Select a spot</option>';
   map = drawCampus($('#mini'), M, {onClick: id => { if (M.buildings.find(b => b.id === id)) setBuilding(id); }});
   const q = new URLSearchParams(location.search);
   if (q.get('category')) pickCat(q.get('category'));
@@ -124,7 +124,7 @@ $('#sevs').onclick = e => { const b = e.target.closest('.sev'); if (!b) return; 
 function setBuilding(id, spot) {
   S.building = id; const b = M.buildings.find(x => x.id === id);
   $('#bSel').value = id;
-  $('#sSel').innerHTML = '<option value="">Spot…</option>' + b.spots.map(s => `<option>${esc(s)}</option>`).join('');
+  $('#sSel').innerHTML = '<option value="">Select a spot</option>' + b.spots.map(s => `<option>${esc(s)}</option>`).join('');
   S.spot = spot || null; if (spot) $('#sSel').value = spot;
   $('#loc').value = spot ? `${b.name} · ${spot}` : '';
   Object.values(map.nodeEls).forEach(n => n.classList.remove('sel'));
@@ -145,7 +145,7 @@ $('#loc').addEventListener('input', async e => {
   acItems = d.results; acIdx = -1;
   const re = new RegExp('(' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig');
   $('#acList').innerHTML = `<div class="ac-meta">Trie prefix search · ${d.trie_nodes} nodes · ${acItems.length} match${acItems.length === 1 ? '' : 'es'} · ${ms} ms round-trip</div>` +
-    (acItems.length ? acItems.map((r, i) => `<div data-i="${i}">${icon('map', 'sm')} ${esc(r.label).replace(re, '<mark>$1</mark>')}</div>`).join('') : '<div class="muted">No matching place</div>');
+    (acItems.length ? acItems.map((r, i) => `<div data-i="${i}">${icon('map', 'sm')} ${esc(r.label).replace(re, '<mark>$1</mark>')}</div>`).join('') : '<div class="muted">No places found</div>');
   $('#acList').classList.remove('hidden');
 });
 $('#loc').addEventListener('keydown', e => {
@@ -173,7 +173,7 @@ async function update() {
   $('#formula').innerHTML = `P = 10×S + 3×min(R,10) + min(H,48)/2 + 5×C<br>
     &nbsp;&nbsp;= 10×<b>${S.severity}</b> + 3×<b>${reports}</b> + <b>0</b> + 5×<b>${crit}</b> = <b style="font-size:15px">${P}</b><br>
     <span class="muted">S severity · R students reporting · H hours waiting · C critical place${b && b.critical ? ` (${esc(b.name)} ★)` : ''}</span>`;
-  let kv = `<span>Office</span><b>${cat ? esc(cat.office) : '<span class="muted">choose a problem type</span>'}</b>
+  let kv = `<span>Office</span><b>${cat ? esc(cat.office) : '<span class="muted">Choose a problem type</span>'}</b>
             <span>Deadline</span><b>${sla < 24 ? sla + ' hours' : sla / 24 + ' days'} <span class="muted" style="font-weight:500">(${SEV[S.severity]})</span></b>`;
   if (cat && b) {
     const r = await api(`/api/route?building=${b.id}&category=${cat.key}`);
@@ -192,7 +192,7 @@ async function update() {
       const changed = JSON.stringify(d.duplicate) !== JSON.stringify(S.dup);
       S.dup = d.duplicate;
       $('#dupBox').innerHTML = S.dup ? `<div class="dup">${icon('users')}<div><b>Already reported: <a class="tid" href="/tickets/${S.dup.id}">${S.dup.id}</a> · ${S.dup.reports} student${S.dup.reports > 1 ? 's' : ''} · ${S.dup.status}</b><br>
-        Submitting will add your report to it instead of creating a new ticket. <span class="dsa-chip">HashMap lookup O(1)</span></div></div>` : '';
+        Your report will be added to this ticket. <span class="dsa-chip">HashMap lookup O(1)</span></div></div>` : '';
       if (changed) return update();
     } else { S.dup = null; $('#dupBox').innerHTML = ''; }
   } else if (b) {
@@ -202,21 +202,21 @@ async function update() {
 }
 
 $('#submit').onclick = async () => {
-  if (!S.category) return toast('Missing information', 'Choose what kind of problem it is.', 'warn');
-  if (!S.building || !S.spot) return toast('Missing information', 'Choose where the problem is.', 'warn');
+  if (!S.category) return toast('Missing information', 'Choose a problem type.', 'warn');
+  if (!S.building || !S.spot) return toast('Missing information', 'Choose a building and a spot.', 'warn');
   const desc = $('#desc').value.trim();
-  if (desc.length < 10) return toast('Missing information', 'Please describe the problem (at least 10 characters).', 'warn');
+  if (desc.length < 10) return toast('Missing information', 'Describe the problem in at least 10 characters.', 'warn');
   $('#submit').disabled = true;
   try {
     const r = await api('/api/report', {category: S.category, building: S.building, spot: S.spot, severity: S.severity, description: desc, anonymous: $('#anon').checked});
     const msg = r.merged
-      ? (r.already ? `You had already reported this issue.` : `Merged into an existing ticket. ${r.reports} students have now reported it.`)
+      ? (r.already ? `You've already reported this issue.` : `Added to an existing ticket. ${r.reports} students have reported it.`)
       : `Sent to <b>${esc(r.office)}</b> · ${esc(r.team)} (${r.distance} m away).<br>Due within <b>${r.due_hours < 24 ? r.due_hours + ' hours' : r.due_hours / 24 + ' days'}</b>.`;
     modal(`<div class="okring">${icon('circle-check', 'xl')}</div>
-      <div style="text-align:center"><div class="muted" style="font-weight:600">${r.merged ? 'Your voice was added to' : 'Your ticket number'}</div>
+      <div style="text-align:center"><div class="muted" style="font-weight:600">${r.merged ? 'Your report was added to' : 'Your ticket number'}</div>
       <div class="big-id">${r.id}</div><p style="color:var(--text-2);margin:4px 0 20px">${msg}</p>
-      <div class="row" style="justify-content:center"><a class="btn" href="/report">Report another</a><a class="btn primary" href="/tickets/${r.id}">Track ticket ${icon('chevron-right', 'sm')}</a></div></div>`);
-  } catch (e) { toast('Could not submit', e.message, 'danger'); }
+      <div class="row" style="justify-content:center"><a class="btn" href="/report">Report another issue</a><a class="btn primary" href="/tickets/${r.id}">View ticket ${icon('chevron-right', 'sm')}</a></div></div>`);
+  } catch (e) { toast("Couldn't submit your report", e.message, 'danger'); }
   $('#submit').disabled = false;
 };
 </script>

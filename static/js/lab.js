@@ -75,7 +75,7 @@ async function hOp(op) {
       hlog(`<b>push(${val})</b>`);
       await hAnimate(r.steps, 'push');
     } else {
-      if (!H.length) throw new Error('Heap is empty');
+      if (!H.length) throw new Error('The heap is empty.');
       hlog(`<b>popMax()</b> → ${r.popped}`);
       hl('#hCode', [7]);
       hRender({0: 'swp'}); await sleep(hDelay());
@@ -90,14 +90,14 @@ async function hOp(op) {
     }
     if (r.final.map(x => Math.round(x * 10)).join() !== H.map(n => Math.round(n.v * 10)).join()) console.warn('heap mismatch', r.final, H);
     hlog(`heap property holds: <b>${r.valid}</b>`);
-  } catch (e) { toast('Heap', e.message, 'warn'); }
+  } catch (e) { toast("Couldn't run the operation", e.message, 'warn'); }
   busy = false;
 }
 async function hLoadLive() {
   const d = await api('/api/lab/heap?office=' + encodeURIComponent($('#hOffice').value));
   H = d.items.slice(0, 31).map(it => ({uid: ++uid, v: it.priority, label: it.id.replace('CP-', '#')}));
   $('#hSvg').innerHTML = ''; hRender();
-  $('#hLog').innerHTML = `<div>Loaded the real ${esc(d.office)} heap: ${d.size} open tickets, heap property valid = <b>${d.valid}</b>.</div>`;
+  $('#hLog').innerHTML = `<div>Loaded the live ${esc(d.office)} heap: ${d.size} open tickets, heap property valid = <b>${d.valid}</b>.</div>`;
 }
 $('#hPush').onclick = () => hOp('push');
 $('#hPop').onclick = () => hOp('pop');
@@ -265,10 +265,10 @@ async function loadLinear() {
   }
   $('#qRing').innerHTML = slots.join('');
   $('#qMeta').textContent = `capacity ${st.capacity} · size ${st.size} · head index ${st.head} · tail index ${st.tail}`;
-  $('#stacks').innerHTML = d.stacks.length ? d.stacks.map(s => `<div style="margin-bottom:14px"><b>${esc(s.user)}</b> <span class="muted">· ${esc(s.office)} · ${s.items.length} item(s)</span>
+  $('#stacks').innerHTML = d.stacks.length ? d.stacks.map(s => `<div style="margin-bottom:14px"><b>${esc(s.user)}</b> <span class="muted">· ${esc(s.office)} · ${s.items.length} item${s.items.length === 1 ? '' : 's'}</span>
     <div style="margin-top:6px">${s.items.map((it, i) => `<div class="undo-item" style="display:flex;justify-content:space-between;font-size:12.5px;padding:7px 10px;border-radius:9px;border:1px solid ${i ? 'var(--border)' : 'var(--med)'};background:${i ? 'var(--surface-2)' : 'var(--med-soft)'};margin-bottom:4px">
       <span>${i ? '' : '<b>top → </b>'}<span class="tid">${it.id}</span> previous status: <b>${esc(it.status)}</b></span></div>`).join('')}</div></div>`).join('')
-    : '<div class="muted">No staff changes yet. Log in as office staff and update a ticket to push onto a stack.</div>';
+    : '<div class="muted">No staff changes yet. Sign in as office staff and update a ticket to push it onto a stack.</div>';
 }
 
 /* ======================= BENCHMARK ======================= */
@@ -290,7 +290,7 @@ $('#bGo').onclick = async () => {
         {label: p[4], data: d.rows.map(r => r[p[2]]), backgroundColor: '#f47230', borderRadius: 4}]},
       options: {maintainAspectRatio: false, plugins: {legend: {position: 'bottom', labels: {boxWidth: 10, color: cssVar('--text-2')}}},
         scales: {y: {type: 'logarithmic', ticks: {color: cssVar('--muted')}, grid: {color: cssVar('--chart-grid')}}, x: {ticks: {color: cssVar('--muted')}, grid: {display: false}}}}})));
-  } catch (e) { toast('Benchmark failed', e.message, 'danger'); }
+  } catch (e) { toast("Couldn't run the benchmark", e.message, 'danger'); }
   $('#bGo').disabled = false; $('#bGo').innerHTML = icon('play', 'sm') + ' Run again';
 };
 

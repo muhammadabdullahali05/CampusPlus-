@@ -90,7 +90,7 @@ TEST_F(EngineTest, SlaEscalationWithTimeWarp) {
     EXPECT_EQ(eng->get(tid)->level, 3);
     bool level3 = false;
     for (auto& r : eng->db.query("SELECT message FROM notifications WHERE ticket_id=?", {tid}))
-        level3 |= r["message"].get<string>().find("LEVEL 3") != string::npos;
+        level3 |= r["message"].get<string>().find("level 3") != string::npos;
     EXPECT_TRUE(level3);
 }
 

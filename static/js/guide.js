@@ -151,7 +151,7 @@
       const b = el('g', {class: 'gpin'});
       b.innerHTML = `${p.critical ? `<circle class="halo" cx="${x}" cy="${y}" r="9" fill="${col}"/>` : ''}
         <circle cx="${x}" cy="${y}" r="8.5" fill="${col}" stroke="var(--map-halo)" stroke-width="2.5"/>
-        <text x="${x}" y="${y + 3.5}">${p.issues}</text><title>${p.issues} open issue(s) reported here</title>`;
+        <text x="${x}" y="${y + 3.5}">${p.issues}</text><title>${p.issues} open issue${p.issues === 1 ? '' : 's'}</title>`;
       g.appendChild(b);
     });
   }
@@ -209,15 +209,15 @@
         <div class="row between" style="align-items:flex-start;gap:10px">
           <div><h3 style="font-size:17px;letter-spacing:-.01em">${esc(p.name)}</h3>
             <div class="muted" style="font-size:12.5px;margin-top:3px;display:flex;gap:6px;align-items:center">${icon('clock', 'sm')} ${esc(p.hours)}</div></div>
-          ${p.critical ? '<span class="badge crit" title="Critical place: problems here get a priority boost">Critical place</span>' : ''}
+          ${p.critical ? '<span class="badge crit" title="Issues here get higher priority">Critical place</span>' : ''}
         </div>
         <p style="margin:12px 0 0;font-size:13.5px;color:var(--text-2);line-height:1.55">${esc(p.desc)}</p>
         <div class="amen">${p.amenities.map(a => `<span>${esc(a)}</span>`).join('')}</div>
         <div style="margin-top:14px">${issues}</div>
         <div class="spots"><div class="lbl">Rooms and spots</div>${p.spots.map(s => `<span>${icon('map-pin', 'sm')} ${esc(s)}</span>`).join('')}</div>
         <div class="row" style="gap:8px;margin-top:16px">
-          <button class="btn primary" id="gHere" style="flex:1;justify-content:center">${icon('navigation', 'sm')} Directions here</button>
-          ${G.data.can_report ? `<a class="btn" href="/report?building=${p.id}" style="flex:1;justify-content:center">${icon('plus', 'sm')} Report a problem</a>` : ''}
+          <button class="btn primary" id="gHere" style="flex:1;justify-content:center">${icon('navigation', 'sm')} Get directions</button>
+          ${G.data.can_report ? `<a class="btn" href="/report?building=${p.id}" style="flex:1;justify-content:center">${icon('plus', 'sm')} Report an issue</a>` : ''}
         </div>
       </div>`;
     $('#gPlace').classList.add('fade-in');
@@ -228,7 +228,7 @@
     $('#gPlace').innerHTML = `<div class="card-b">
       <div style="font-weight:700;margin-bottom:10px">Popular places</div>
       <div class="popular" id="gPopular">${POPULAR.filter(place).map(id => { const t = tagOf(id); return `<button data-id="${id}"><i style="background:${t.color}"></i>${esc(place(id).name)}</button>`; }).join('')}</div>
-      <div class="note" style="margin-top:14px">Tap any building on the map for opening hours and facilities, or pick a destination above for turn-by-turn walking directions. Scroll to zoom, drag to move.</div></div>`;
+      <div class="note" style="margin-top:14px">Select a building on the map to see its opening hours and facilities, or choose a destination above for walking directions. Scroll to zoom, drag to move.</div></div>`;
     $('#gPopular').onclick = e => { const b = e.target.closest('button[data-id]'); if (b) select(b.dataset.id, true); };
   }
 
@@ -270,8 +270,8 @@
     box.innerHTML = acItems.length ? acItems.map((x, i) => {
       const t = tagOf(x.id);
       return `<div data-i="${i}"><span class="dot" style="background:${t.color}"></span><span style="flex:1">${esc(x.label)}</span><small class="muted">${x.sub}</small></div>`;
-    }).join('') + `<div class="gres-foot">${icon('binary', 'sm')} Rooms are matched by our Trie in O(length of query)</div>`
-      : `<div class="gres-empty">No place matches “${esc(term)}”.</div>`;
+    }).join('') + `<div class="gres-foot">${icon('binary', 'sm')} Room search uses our Trie, O(length of query)</div>`
+      : `<div class="gres-empty">No results for “${esc(term)}”.</div>`;
     box.classList.remove('hidden');
   }
   function pick(i) {
@@ -304,9 +304,9 @@
   function edgeW(u, v) { const e = G.data.edges.find(e => (e.u === u && e.v === v) || (e.u === v && e.v === u)); return e ? e.w : 0; }
   async function go() {
     const a = $('#gFrom').value, b = $('#gTo').value;
-    if (a === b) return toast('Same place', 'Choose a different destination.', 'warn');
+    if (a === b) return toast('Choose another destination', 'The start and destination are the same.', 'warn');
     let r;
-    try { r = await api(`/api/guide/route?from=${a}&to=${b}`); } catch (e) { return toast('No route', e.message, 'error'); }
+    try { r = await api(`/api/guide/route?from=${a}&to=${b}`); } catch (e) { return toast("Couldn't find a route", e.message, 'error'); }
     G.route = r;
     const pts = r.path.map(nodeXYg);
     const legs = r.path.slice(1).map((n, i) => edgeW(r.path[i], n));
@@ -323,9 +323,9 @@
       <div><b>${new Date(Date.now() + Math.ceil(r.distance / 80) * 60000).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}</b><small>Arrival</small></div></div>
       <div class="algo-note dsa-only">${icon('cpu', 'sm')} Dijkstra with our min-heap settled ${r.settled} of ${G.data.places.length + G.data.points.length} places in ${r.ms} ms</div>`;
     $('#gSteps').innerHTML = steps.map((s, i) => `<li data-i="${i}"><span class="si">${icon(s.ic, 'sm')}</span><div>${s.txt}<br><small>${esc(s.sub || '')}</small></div><small>${s.d ? s.d + ' m' : ''}</small></li>`).join('');
-    $('#gAlerts').innerHTML = r.alerts.length ? `<div class="lbl" style="margin-top:12px">On your way</div>` + r.alerts.map(x =>
+    $('#gAlerts').innerHTML = r.alerts.length ? `<div class="lbl" style="margin-top:12px">Issues on this route</div>` + r.alerts.map(x =>
       `<a class="alert-row" href="/tickets/${x.id}">${icon('triangle-alert', 'sm')}<div><b>${esc(x.msg)}</b><br><span class="muted">${esc(x.name)} · ${esc(x.spot)} · ${x.id}</span></div></a>`).join('')
-      : `<div class="ok-row">${icon('circle-check', 'sm')} No reported hazards on this route.</div>`;
+      : `<div class="ok-row">${icon('circle-check', 'sm')} No hazards reported on this route.</div>`;
     $('#gStepsCard').classList.remove('hidden');
     $$('#lyBld .bld').forEach(g => g.classList.toggle('sel', g.dataset.id === b));
     const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);

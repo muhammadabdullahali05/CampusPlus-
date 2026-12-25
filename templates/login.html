@@ -4,9 +4,9 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% if portal == "admin" %}Admin portal{% else %}{% if portal == "student" %}Student portal{% else %}Sign in{% endif %}{% endif %} · CampusPulse NUTECH</title>
 <link rel="icon" href="/static/img/nutech_logo.png">
-<link rel="stylesheet" href="/static/css/app.css?v=20261211a">
-<link rel="stylesheet" href="/static/css/ui.css?v=20261211a">
-<link rel="stylesheet" href="/static/css/portal.css?v=20261211a">
+<link rel="stylesheet" href="/static/css/app.css?v=20261225a">
+<link rel="stylesheet" href="/static/css/ui.css?v=20261225a">
+<link rel="stylesheet" href="/static/css/portal.css?v=20261225a">
 <script>(function(){try{var d=document.documentElement;var T={light:['light',''],dark:['dark',''],emerald:['light','emerald'],ocean:['dark','ocean']},n=localStorage.getItem('cp-theme'),v=T[n]||T.light;d.dataset.theme=v[0];if(v[1])d.dataset.palette=v[1];if(!matchMedia('(prefers-reduced-motion: reduce)').matches)d.classList.add('lg-motion')}catch(e){document.documentElement.dataset.theme='light'}})();</script>
 <style>
   .auth{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(420px,.9fr)}
@@ -82,17 +82,17 @@
     <div class="lg-copy">
       {% if portal == "admin" %}
       <div class="lg-eyebrow lg-in">Admin portal</div>
-      <h1 class="lg-in">Every issue, every office, every delay.</h1>
-      <p class="lg-in">Offices work through their queues, the faculty monitor follows the deadlines, and the Rector sees which department is late and for how long.</p>
+      <h1 class="lg-in">Track every campus issue</h1>
+      <p class="lg-in">Offices manage their queues, the faculty monitor tracks deadlines, and the Rector sees which departments are behind.</p>
       <div class="lg-facts lg-in">
         <div><b><svg class="ic"><use href="#i-inbox"/></svg>Work queues</b><small>Most urgent first</small></div>
-        <div><b><svg class="ic"><use href="#i-alarm-clock"/></svg>24-hour alarm</b><small>Until it is resolved</small></div>
-        <div><b><svg class="ic"><use href="#i-landmark"/></svg>Rector oversight</b><small>Who is late, and by how long</small></div>
+        <div><b><svg class="ic"><use href="#i-alarm-clock"/></svg>24-hour alarm</b><small>Repeats until resolved</small></div>
+        <div><b><svg class="ic"><use href="#i-landmark"/></svg>Rector oversight</b><small>Overdue work by department</small></div>
       </div>
       {% else %}
       <div class="lg-eyebrow lg-in">{% if portal == "student" %}Student portal{% else %}Campus facilities{% endif %}</div>
       <h1 class="lg-in">CampusPulse</h1>
-      <p class="lg-in">Report a broken light, a water leak or slow Wi-Fi, follow it until it is fixed, and find your way around the NUTECH campus.</p>
+      <p class="lg-in">Report campus problems, track repairs and find your way around NUTECH.</p>
       <div class="lg-facts lg-in">
         <div><b><svg class="ic"><use href="#i-send"/></svg>Report</b><small>Sent to the right office</small></div>
         <div><b><svg class="ic"><use href="#i-timer"/></svg>Track</b><small>Status and deadline</small></div>
@@ -103,18 +103,18 @@
     <div class="lg-foot lg-in">DSA Project · Muhammad Abdullah Ali (F25609048) · Abdullah Faheem Qasim (F25609030) · Instructor: Ma'am Tabinda</div>
   </section>
   <section class="auth-r">
-    <div class="lg-tools"><button class="iconbtn" id="tTheme" type="button" data-tip="Change theme" aria-label="Change colour theme"><svg class="ic"><use href="#i-sun"/></svg></button></div>
+    <div class="lg-tools"><button class="iconbtn" id="tTheme" type="button" data-tip="Change theme" aria-label="Change theme"><svg class="ic"><use href="#i-sun"/></svg></button></div>
     <div class="box">
       {% if portal == "" %}
-      <h2 class="lg-in">Welcome to CampusPulse</h2>
-      <div class="sub lg-in">Choose your portal to sign in.</div>
+      <h2 class="lg-in">Sign in to CampusPulse</h2>
+      <div class="sub lg-in">Choose your portal.</div>
       <div class="portals">
         <a class="portal-card lg-in" href="/student/login"><span class="pi"><svg class="ic"><use href="#i-graduation-cap"/></svg></span>
-          <span><b>Student portal</b><small>Report a problem on campus and follow it until it is fixed.</small>
-          <ul><li>Report in a minute</li><li>Track the deadline</li><li>Confirm the fix</li></ul></span>
+          <span><b>Student portal</b><small>Report campus problems and track repairs.</small>
+          <ul><li>Submit reports</li><li>Track deadlines</li><li>Confirm fixes</li></ul></span>
           <svg class="ic"><use href="#i-chevron-right"/></svg></a>
         <a class="portal-card adm-c lg-in" href="/admin/login"><span class="pi"><svg class="ic"><use href="#i-shield"/></svg></span>
-          <span><b>Admin portal</b><small>For university offices, the faculty monitor and the Rector.</small>
+          <span><b>Admin portal</b><small>For office staff, the faculty monitor and the Rector.</small>
           <ul><li>Work queues</li><li>24-hour alarms</li><li>Rector oversight</li></ul></span>
           <svg class="ic"><use href="#i-chevron-right"/></svg></a>
       </div>
@@ -151,7 +151,7 @@
     </div>
   </section>
 </div>
-<script src="/static/vendor/motion-11.11.17.min.js?v=20261211a"></script>
+<script src="/static/vendor/motion-11.11.17.min.js?v=20261225a"></script>
 <script>
 if (document.getElementById('f')) {
 document.querySelectorAll('.demo button').forEach(b => b.onclick = () => {

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% block title %}Campus Guide{% endblock %}
+{% block title %}Campus guide{% endblock %}
 {% block crumb %}Directions and places{% endblock %}
-{% block heading %}Campus Guide{% endblock %}
+{% block heading %}Campus guide{% endblock %}
 {% block head %}
 <style>
   .content{max-width:none}
@@ -104,7 +104,7 @@
   <aside class="gpanel">
     <div class="gsearch">
       <svg class="ic"><use href="#i-search"/></svg>
-      <input class="input" id="gq" placeholder="Search a building, room or facility…  ( / )" autocomplete="off">
+      <input class="input" id="gq" placeholder="Search buildings, rooms or facilities ( / )" autocomplete="off">
       <div class="gres hidden" id="gres"></div>
     </div>
 
@@ -114,14 +114,14 @@
         <div class="dir-row"><span class="pin" style="background:var(--info);box-shadow:0 0 0 4px var(--info-soft)"></span><select class="input" id="gFrom"></select></div>
         <div class="dir-line"></div>
         <div class="dir-row"><span class="pin" style="background:var(--crit);border-radius:3px"></span><select class="input" id="gTo"></select></div>
-        <button class="iconbtn swap" id="gSwap" title="Swap" style="width:32px;height:32px"><svg class="ic sm" style="transform:rotate(90deg)"><use href="#i-git-branch"/></svg></button>
+        <button class="iconbtn swap" id="gSwap" title="Swap start and destination" style="width:32px;height:32px"><svg class="ic sm" style="transform:rotate(90deg)"><use href="#i-git-branch"/></svg></button>
       </div>
-      <button class="btn primary" id="gGo" style="width:100%;justify-content:center;margin-top:12px"><svg class="ic sm"><use href="#i-navigation"/></svg> Show me the way</button>
+      <button class="btn primary" id="gGo" style="width:100%;justify-content:center;margin-top:12px"><svg class="ic sm"><use href="#i-navigation"/></svg> Get directions</button>
       <div id="gSum"></div>
     </div>
 
     <div class="card hidden" id="gStepsCard">
-      <div class="card-h"><h3>Step by step</h3><span class="right"><button class="btn sm ghost" id="gReplay"><svg class="ic sm"><use href="#i-play"/></svg> Replay</button></span></div>
+      <div class="card-h"><h3>Route</h3><span class="right"><button class="btn sm ghost" id="gReplay"><svg class="ic sm"><use href="#i-play"/></svg> Replay</button></span></div>
       <div class="card-b" style="padding-top:8px"><ul class="gsteps" id="gSteps"></ul><div id="gAlerts"></div></div>
     </div>
 
@@ -129,7 +129,7 @@
       <div class="card-b">
         <div style="font-weight:700;margin-bottom:8px">Popular places</div>
         <div class="popular" id="gPopular"></div>
-        <div class="note" style="margin-top:14px">Tap any building on the map for opening hours and facilities, or pick a destination above for turn-by-turn walking directions.</div>
+        <div class="note" style="margin-top:14px">Select a building on the map to see its opening hours and facilities, or choose a destination above for walking directions.</div>
       </div>
     </div>
   </aside>
@@ -152,5 +152,5 @@
 </div>
 {% endblock %}
 {% block scripts %}
-<script src="/static/js/guide.js?v=20261211a"></script>
+<script src="/static/js/guide.js?v=20261225a"></script>
 {% endblock %}

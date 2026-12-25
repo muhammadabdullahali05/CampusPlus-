@@ -57,7 +57,7 @@ json heap_sandbox(const json& values, const string& op, double value) {
     h.trace = &trace;
     json popped;
     if (op == "push") {
-        if (start.size() >= 31) return {{"error", "Sandbox heap is full (31 nodes)"}};
+        if (start.size() >= 31) return {{"error", "The sandbox heap is full (31 nodes)."}};
         h.push("n" + std::to_string(pairs.size()), round_to(value, 1));
     } else if (op == "pop") {
         string id; double pr;

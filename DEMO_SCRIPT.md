@@ -40,7 +40,7 @@ Open the bell or **My Tickets** → the resolved ticket → **Confirm & rate** (
 2. In the **Demo time machine** click **+6 hours**. A red toast reports which tickets were escalated. *“A background job checks only the top of the deadline min-heap, so its cost depends on how many tickets are overdue, not on the total.”*
 3. Click **+1 day** to push some tickets to **level 3**; they appear in the Escalations table and the bell.
 4. Click **Monthly report (CSV)** to show the export. Keep the clock moved forward for the next step.
-5. **Rector oversight.** Log in as **Office of the Rector** (`rector`). *“A third missed deadline puts the ticket on the Rector's own desk. This page shows which department is late and by how long, and a fix only counts once the student confirms it.”* Point to the department table, the **Longest delays** list, and click **Remind** on the worst office. Sign in to the Admin portal as `maintenance` to show the **24-hour alarm** (flashing bar and siren; click anywhere once so the browser allows sound) and press **Acknowledge**, then show the reminder banner and the bell. Then, as the monitor, click **Real time** to reset the clock.
+5. **Rector oversight.** Log in as **Office of the Rector** (`rector`). *“A third missed deadline puts the ticket on the Rector's own desk. This page shows which department is late and by how long, and a fix only counts once the student confirms it.”* Point to the department table, the **Longest delays** list, and click **Remind** on the worst office. Sign in to the Admin portal as `maintenance` to show the **24-hour alarm** (flashing bar and siren; click anywhere once so the browser allows sound) and press **Acknowledge**, then show the reminder banner and the bell. Then, as the monitor, click **Reset clock** to reset the clock.
 6. Optional: use the theme button in the header to switch between the dark and light themes.
 
 ### 6. Campus Guide on the real NUTECH map (1 min) · AF
@@ -52,7 +52,7 @@ Open the bell or **My Tickets** → the resolved ticket → **Confirm & rate** (
 
 ### 7. Live Campus Map (30 s) · AF
 
-Open **Live Campus Map**. Pulsing red pins are critical or overdue. Choose a building and an office and click **Animate shortest path**: Dijkstra settles nodes one by one and draws the route.
+Open **Live map**. Pulsing red pins are critical or overdue. Choose a building and an office and click **Show shortest path**: Dijkstra settles nodes one by one and draws the route.
 
 ### 8. DSA Lab (1.5 min) · MA
 
